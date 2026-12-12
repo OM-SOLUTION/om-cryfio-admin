@@ -1,0 +1,43 @@
+name: om-cryfio-admin-dev
+
+services:
+  postgres:
+    image: postgres:17.12
+    environment:
+      POSTGRES_DB: ${DOLI_DB_NAME:?set DOLI_DB_NAME in .env}
+      POSTGRES_USER: ${DOLI_DB_USER:?set DOLI_DB_USER in .env}
+      POSTGRES_PASSWORD: ${DOLI_DB_PASSWORD:?set DOLI_DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  dolibarr:
+    image: dolibarr/dolibarr:24.0.2
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DOLI_DB_TYPE: pgsql
+      DOLI_DB_HOST: postgres
+      DOLI_DB_HOST_PORT: "5432"
+      DOLI_DB_NAME: ${DOLI_DB_NAME}
+      DOLI_DB_USER: ${DOLI_DB_USER}
+      DOLI_DB_PASSWORD: ${DOLI_DB_PASSWORD}
+      DOLI_URL_ROOT: http://localhost:8080
+      DOLI_INIT_DEMO: "0"
+      DOLI_CRON: "0"
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - dolibarr-documents:/var/www/documents
+      - dolibarr-custom:/var/www/html/custom
+      - ./cryfioadmin:/var/www/html/custom/cryfioadmin:ro
+
+volumes:
+  postgres-data:
+  dolibarr-documents:
+  dolibarr-custom:
