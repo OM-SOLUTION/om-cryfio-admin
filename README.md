@@ -7,97 +7,103 @@ The administration panel of OM-Cryfio, built on Dolibarr. A custom module holds 
 ## Requirements
 - Git
 - PHP 8.2 or later and Composer
-- Docker with Docker Compose, or a local PostgreSQL server
+- Docker with Docker Compose
 
-## Setup
-Choose one of the two setups. Run all commands from the repository root.
+## Development setup
+PHP and Dolibarr run on your machine. PostgreSQL runs in Docker. Run all commands from the repository root. Where Windows (PowerShell) and Linux differ, the block shows both: run the one for your system. Dolibarr is installed next to the repository, in `../dolibarr`.
 
-### With Docker
-
-1. Create your settings file, then open `.env` and replace `change-me`. Use letters and digits only: a quote in the password breaks Dolibarr's configuration file.
+1. Create your settings file, then open `.env` and replace `change-me`.
 
    ```
    cp .env.example .env
    ```
 
-2. Install the module's libraries.
+2. Start PostgreSQL. It listens on port 5433 of your machine.
 
    ```
-   composer install -d cryfioadmin
+   docker compose -f compose.dev.yaml up -d
    ```
 
-3. Start Dolibarr and PostgreSQL.
+3. Enable the PHP extensions `curl`, `gd`, `intl`, `mbstring`, `pgsql` and `pdo_pgsql`.
 
    ```
-   docker compose up -d
+   # Windows: in php.ini, remove the ";" in front of these lines
+   extension=curl
+   extension=gd
+   extension=intl
+   extension=mbstring
+   extension=pgsql
+   extension=pdo_pgsql
+
+   # Linux (Ubuntu, Debian)
+   sudo apt install php-curl php-gd php-intl php-mbstring php-pgsql
    ```
 
-4. Open http://localhost:8080/install/ and follow the wizard. It creates the database tables and your administrator account. The official image does not do this by itself on PostgreSQL.
-
-5. Lock the installer.
-
-   ```
-   docker compose exec dolibarr touch /var/www/documents/install.lock
-   ```
-
-6. Sign in at http://localhost:8080, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**. Its home page is under the **OM-Cryfio** menu.
-
-### Without Docker
-The commands are for Windows PowerShell. Dolibarr is installed next to the repository, in `../dolibarr`.
-
-1. In your `php.ini`, enable the extensions `curl`, `gd`, `intl`, `mbstring`, `pgsql` and `pdo_pgsql`.
-
-2. Download Dolibarr.
+4. Download Dolibarr.
 
    ```
    git clone --depth 1 --branch 24.0.2 https://github.com/Dolibarr/dolibarr.git ../dolibarr
    ```
 
-3. Install the module's libraries.
+5. Install the module's libraries.
 
    ```
-   composer install -d cryfioadmin
+   composer install -d omcryfioadmin
    ```
 
-4. Link the module into Dolibarr. Your changes then apply without copying.
+6. Link the module into Dolibarr.
 
    ```
-   New-Item -ItemType Junction -Path ../dolibarr/htdocs/custom/cryfioadmin -Target "$PWD\cryfioadmin"
+   # Windows
+   New-Item -ItemType Junction -Path ../dolibarr/htdocs/custom/omcryfioadmin -Target "$PWD\omcryfioadmin"
+
+   # Linux
+   ln -s "$PWD/omcryfioadmin" ../dolibarr/htdocs/custom/omcryfioadmin
    ```
 
-5. Create an empty configuration file.
+7. Create an empty configuration file.
 
    ```
+   # Windows
    New-Item ../dolibarr/htdocs/conf/conf.php
+
+   # Linux
+   touch ../dolibarr/htdocs/conf/conf.php
    ```
 
-6. Start the web server and keep it running.
+8. Start the web server and keep it running.
 
    ```
    php -S localhost:8080 -t ../dolibarr/htdocs
    ```
 
-7. Open http://localhost:8080/install/ and follow the wizard. On the configuration page:
-   - In both directory fields, replace every `\` with `/`. With backslashes the installation can fail.
+9. Open http://localhost:8080/install/ and follow the wizard. On the configuration page:
+   - On Windows, replace every `\` with `/` in both directory fields. With backslashes the installation can fail.
    - Make sure the documents directory ends in `dolibarr/documents`, not `dolibarr/htdocs`.
-   - Choose PostgreSQL as the database type.
-   - To have the wizard create the database, tick both creation boxes and enter your PostgreSQL superuser.
+   - Choose PostgreSQL as the database type, server `127.0.0.1`, port `5433`.
+   - Enter the database name, user and password from your `.env`. Leave both creation boxes unticked: Docker has already created them.
 
-8. Lock the installer, from a second terminal.
+10. Lock the installer, from a second terminal.
 
-   ```
-   New-Item ../dolibarr/documents/install.lock
-   ```
+    ```
+    # Windows
+    New-Item ../dolibarr/documents/install.lock
 
-9. Sign in at http://localhost:8080, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**.
+    # Linux
+    touch ../dolibarr/documents/install.lock
+    ```
+
+11. Sign in at http://localhost:8080, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**. Its home page is under the **OM-Cryfio** menu.
 
 ## Layout
 | Path | Content |
 |---|---|
-| `cryfioadmin/` | The Dolibarr module: pages and Twig templates |
-| `compose.yaml` | Dolibarr and PostgreSQL for your machine |
+| `omcryfioadmin/` | The Dolibarr module: pages and Twig templates |
+| `compose.dev.yaml` | PostgreSQL for development |
+| `docs/roadmap.md` | Planned features |
 
 ## Daily use
-- Code changes in `cryfioadmin/` apply on the next page load.
+- Start the database with `docker compose -f compose.dev.yaml up -d`, then the web server with the command in step 8.
+- Code changes in `omcryfioadmin/` apply on the next page load.
 - After changing the module's permissions or menu, disable and enable the module again.
-- With Docker, `docker compose down` stops everything and keeps the data; add `-v` to erase it.
+- `docker compose -f compose.dev.yaml down` stops the database and keeps the data; add `-v` to erase it.

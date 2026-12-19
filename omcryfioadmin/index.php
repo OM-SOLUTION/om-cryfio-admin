@@ -16,17 +16,17 @@ if (!$res) {
 
 require_once __DIR__ . '/lib/view.php';
 
-$langs->loadLangs(array('cryfioadmin@cryfioadmin'));
+$langs->loadLangs(array('omcryfioadmin@omcryfioadmin'));
 
-if (!isModEnabled('cryfioadmin')) {
+if (!isModEnabled('omcryfioadmin')) {
     accessforbidden('Module not enabled');
 }
-if (!$user->hasRight('cryfioadmin', 'read')) {
+if (!$user->hasRight('omcryfioadmin', 'read')) {
     accessforbidden();
 }
 
-llxHeader('', $langs->trans('CryfioAdminTitle'));
-print load_fiche_titre($langs->trans('CryfioAdminTitle'), '', 'generic');
-cryfioadmin_render('home.html.twig');
+llxHeader('', $langs->trans('OmCryfioAdminTitle'));
+print load_fiche_titre($langs->trans('OmCryfioAdminTitle'), '', 'generic');
+omcryfioadmin_render('home.html.twig');
 llxFooter();
 $db->close();

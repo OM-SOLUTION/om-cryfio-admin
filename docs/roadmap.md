@@ -6,7 +6,7 @@ The administration panel is separate from the storage platform. It keeps its own
 
 | # | Feature | What it does | Needs backend | Status |
 |---|---|---|---|---|
-| 1 | Base setup | module, home page, setup with and without Docker | No | Done |
+| 1 | Base setup | module, home page, local development setup | No | Done |
 | 2 | Permissions | separate "view" and "manage" rights for individual admin accounts | No | To do |
 | 3 | Two-factor authentication | authenticator app code at sign-in, recovery codes | No | To do |
 | 4 | Action log | who did what, when and why | No | To do |

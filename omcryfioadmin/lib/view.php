@@ -2,7 +2,7 @@
 
 require_once __DIR__.'/../vendor/autoload.php';
 
-function cryfioadmin_render(string $template, array $context = array()): void
+function omcryfioadmin_render(string $template, array $context = array()): void
 {
 	global $langs;
 

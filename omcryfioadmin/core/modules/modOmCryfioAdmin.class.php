@@ -2,14 +2,14 @@
 
 include_once DOL_DOCUMENT_ROOT.'/core/modules/DolibarrModules.class.php';
 
-class modCryfioAdmin extends DolibarrModules
+class modOmCryfioAdmin extends DolibarrModules
 {
 	public function __construct($db)
 	{
 		$this->db = $db;
 
 		$this->numero = 500100;
-		$this->rights_class = 'cryfioadmin';
+		$this->rights_class = 'omcryfioadmin';
 		$this->family = 'interface';
 		$this->module_position = '90';
 
@@ -28,7 +28,7 @@ class modCryfioAdmin extends DolibarrModules
 		$this->depends = array();
 		$this->requiredby = array();
 		$this->conflictwith = array();
-		$this->langfiles = array('cryfioadmin@cryfioadmin');
+		$this->langfiles = array('omcryfioadmin@omcryfioadmin');
 		$this->phpmin = array(8, 2);
 		$this->need_dolibarr_version = array(24, 0);
 		$this->const = array();
@@ -44,15 +44,15 @@ class modCryfioAdmin extends DolibarrModules
 		$this->menu[0] = array(
 			'fk_menu' => '',
 			'type' => 'top',
-			'titre' => 'CryfioAdminTitle',
+			'titre' => 'OmCryfioAdminTitle',
 			'prefix' => img_picto('', $this->picto, 'class="pictofixedwidth valignmiddle"'),
-			'mainmenu' => 'cryfioadmin',
+			'mainmenu' => 'omcryfioadmin',
 			'leftmenu' => '',
-			'url' => '/cryfioadmin/index.php',
-			'langs' => 'cryfioadmin@cryfioadmin',
+			'url' => '/omcryfioadmin/index.php',
+			'langs' => 'omcryfioadmin@omcryfioadmin',
 			'position' => 1000,
-			'enabled' => "isModEnabled('cryfioadmin')",
-			'perms' => '$user->hasRight("cryfioadmin", "read")',
+			'enabled' => "isModEnabled('omcryfioadmin')",
+			'perms' => '$user->hasRight("omcryfioadmin", "read")',
 			'target' => '',
 			'user' => 0,
 		);
