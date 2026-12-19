@@ -1,0 +1,15 @@
+{
+    "name": "om-solution/omcryfioadmin",
+    "description": "OM-Cryfio administration module for Dolibarr",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.2",
+        "twig/twig": "^3.31"
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        }
+    }
+}
