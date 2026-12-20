@@ -2,7 +2,7 @@
 
 The administration panel of OM-Cryfio, built on Dolibarr. A custom module holds the OM-Cryfio features. Files are encrypted on users' devices: the panel never sees file contents, keys or filenames.
 
-**Status:** the module has Owner and Admin roles and an empty home page.
+**Status:** the module has Owner and Admin roles, two-factor authentication and an empty home page.
 
 ## Requirements
 - Git
@@ -97,15 +97,20 @@ PHP and Dolibarr run on your machine. PostgreSQL runs in Docker. Run all command
 
     Roles are granted on a user's **Permissions** tab: **Admin** or **Owner**. A Dolibarr administrator has full control of the installation, so only Owners should be one.
 
+12. From then on every account needs two-factor authentication. On the next page you are asked to scan a QR code with an authenticator app, enter its code and save your recovery codes.
+
+    Each user's page (your name at the top right) has a **Two-factor** tab. On your own tab you can generate new recovery codes or link a new phone. Owners and Dolibarr administrators can open another user's tab and reset it, but only after that user has asked for it with **Ask for a reset** on the code page at sign-in. Signing in with a code cancels the request. Only a Dolibarr administrator can reset a Dolibarr administrator.
+
 ## Layout
 | Path | Content |
 |---|---|
-| `omcryfioadmin/` | The Dolibarr module: pages and Twig templates |
+| `omcryfioadmin/` | The Dolibarr module: pages, classes, SQL tables and Twig templates |
 | `compose.dev.yaml` | PostgreSQL for development |
 | `docs/roadmap.md` | Planned features |
 
 ## Daily use
 - Start the database with `docker compose -f compose.dev.yaml up -d`, then the web server with the command in step 8.
 - Code changes in `omcryfioadmin/` apply on the next page load.
-- After changing the module's permissions or menu, disable and enable the module again.
+- After changing the module's permissions, menu or tabs, disable and enable the module again.
+- If you lose both your authenticator and your recovery codes, click **Ask for a reset** on the code page, then have an Owner or administrator reset you from your Two-factor tab. If none of them can sign in, this removes two-factor setup for every account in development: `docker compose -f compose.dev.yaml exec postgres psql -U <DOLI_DB_USER> -d <DOLI_DB_NAME> -c "TRUNCATE llx_omcryfioadmin_totp, llx_omcryfioadmin_recovery_code"`.
 - `docker compose -f compose.dev.yaml down` stops the database and keeps the data; add `-v` to erase it.

@@ -1,0 +1,18 @@
+{# Code field and button, shared by the setup and sign-in forms. #}
+<form method="post" action="{{ action_url }}">
+	<input type="hidden" name="token" value="{{ token }}">
+	<input type="hidden" name="action" value="{{ action }}">
+	{# Dolibarr's login screen centres its fields with this wrapper. #}
+	<div id="login_right">
+		<div class="tagtable centpercent">
+			<div class="trinputlogin">
+				<div class="tagtd nowraponall center valignmiddle tdinputlogin">
+					<span class="fa fa-key"></span>
+					<input type="text" id="securitycode" name="code" class="flat minwidth150" placeholder="{{ trans('OmCryfio2faCodeLabel') }}" aria-label="{{ trans('OmCryfio2faCodeLabel') }}" inputmode="{{ inputmode }}" autocomplete="one-time-code" maxlength="{{ maxlength }}" autofocus>
+				</div>
+			</div>
+		</div>
+	</div>
+	<br>
+	<input type="submit" class="butAction butActionLogin noborderfocus small" value="{{ button }}">
+</form>

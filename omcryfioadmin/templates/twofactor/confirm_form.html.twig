@@ -1,0 +1,15 @@
+{# Confirms an action with a code, in the colours of Dolibarr's confirmation box. #}
+<form method="post" action="{{ page_url }}">
+	<input type="hidden" name="token" value="{{ token }}">
+	<input type="hidden" name="action" value="{{ action }}">
+	<div class="valid">
+		<div class="validtitre">{{ trans(title) }}</div>
+		<p>{{ trans(question) }}</p>
+		<label for="code">{{ trans(code_label) }}</label>
+		<input type="text" id="code" name="code" class="flat maxwidth150 marginleftonly" autocomplete="one-time-code" autofocus>
+		<br><br>
+		<input type="submit" class="button" value="{{ trans(title) }}">
+		<a class="button button-cancel" href="{{ page_url }}">{{ trans('Cancel') }}</a>
+	</div>
+</form>
+<br>
