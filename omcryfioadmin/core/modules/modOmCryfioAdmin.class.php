@@ -2,12 +2,17 @@
 
 include_once DOL_DOCUMENT_ROOT.'/core/modules/DolibarrModules.class.php';
 
+/**
+ * Module descriptor, like __manifest__.py in Odoo: what the module is and what it
+ * adds to Dolibarr. Disable and enable the module after changing it.
+ */
 class modOmCryfioAdmin extends DolibarrModules
 {
 	public function __construct($db)
 	{
 		// Identity
 		$this->db = $db;
+		// Unique among Dolibarr modules; the permission ids start with it.
 		$this->numero = 500100;
 		$this->name = preg_replace('/^mod/i', '', get_class($this));
 		$this->rights_class = 'omcryfioadmin';
@@ -39,16 +44,16 @@ class modOmCryfioAdmin extends DolibarrModules
 		$this->boxes = array();
 		$this->cronjobs = array();
 
-		// Rights
+		// Rights: the two roles of the backend's admin API. An Owner can do everything an Admin can.
 		$this->rights = array();
 
 		$this->rights[0][0] = $this->numero.'01';
-		$this->rights[0][1] = 'Open the OM-Cryfio administration area';
-		$this->rights[0][4] = 'read';
+		$this->rights[0][1] = 'Admin: view, suspend and reactivate accounts';
+		$this->rights[0][4] = 'admin';
 
 		$this->rights[1][0] = $this->numero.'02';
-		$this->rights[1][1] = 'Manage OM-Cryfio accounts';
-		$this->rights[1][4] = 'write';
+		$this->rights[1][1] = 'Owner: also statistics, audit log and platform settings';
+		$this->rights[1][4] = 'owner';
 
 		// Menu
 		$this->menu = array();
@@ -63,8 +68,8 @@ class modOmCryfioAdmin extends DolibarrModules
 			'url' => '/omcryfioadmin/index.php',
 			'langs' => 'omcryfioadmin@omcryfioadmin',
 			'position' => 1000,
-			'enabled' => 'isModEnabled("omcryfioadmin") && $user->hasRight("omcryfioadmin", "read")',
-			'perms' => '$user->hasRight("omcryfioadmin", "read")',
+			'enabled' => '$user->hasRight("omcryfioadmin", "admin") || $user->hasRight("omcryfioadmin", "owner")',
+			'perms' => '$user->hasRight("omcryfioadmin", "admin") || $user->hasRight("omcryfioadmin", "owner")',
 			'target' => '',
 			'user' => 0,
 		);

@@ -2,7 +2,7 @@
 
 The administration panel of OM-Cryfio, built on Dolibarr. A custom module holds the OM-Cryfio features. Files are encrypted on users' devices: the panel never sees file contents, keys or filenames.
 
-**Status:** base setup. The module can be enabled and shows an empty home page.
+**Status:** the module has Owner and Admin roles and an empty home page.
 
 ## Requirements
 - Git
@@ -94,6 +94,8 @@ PHP and Dolibarr run on your machine. PostgreSQL runs in Docker. Run all command
     ```
 
 11. Sign in at http://localhost:8080, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**. Its home page is under the **OM-Cryfio** menu.
+
+    Roles are granted on a user's **Permissions** tab: **Admin** or **Owner**. A Dolibarr administrator has full control of the installation, so only Owners should be one.
 
 ## Layout
 | Path | Content |
