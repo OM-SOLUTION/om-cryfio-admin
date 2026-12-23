@@ -19,6 +19,7 @@ if (!$res) {
 	die('Include of main fails');
 }
 
+require_once __DIR__.'/lib/roles.php';
 require_once __DIR__.'/lib/view.php';
 
 $langs->loadLangs(array('omcryfioadmin@omcryfioadmin'));
@@ -27,7 +28,7 @@ if (!isModEnabled('omcryfioadmin')) {
 	accessforbidden('Module not enabled');
 }
 // Either role opens the home page.
-if (!$user->hasRight('omcryfioadmin', 'admin') && !$user->hasRight('omcryfioadmin', 'owner')) {
+if (omcryfioadmin_role($user) === '') {
 	accessforbidden();
 }
 
