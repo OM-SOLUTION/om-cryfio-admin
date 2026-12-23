@@ -18,9 +18,10 @@ This is the base setup:
 - **Home page** under its own OM-Cryfio menu
 - **Owner and Admin roles** that control who can open it. An Owner can do everything an Admin can.
 - **Two-factor authentication** with an authenticator app for every account, with recovery codes and a reset on the user's request
+- **Backend connection** with one secret key per role, and its state on the home page
 - **Twig templates** for the module's pages
 
-The connection to the backend and account management are not available yet. See the [roadmap](docs/roadmap.md).
+Account management is not available yet. See the [roadmap](docs/roadmap.md).
 
 ## Security model
 
@@ -35,7 +36,7 @@ The panel is for administration only. It is designed around what an administrato
 | Administrator accounts | Stored by Dolibarr in its own database. |
 | Sign-in to the panel | A password and a code from an authenticator app. |
 
-Today the panel does not connect to the backend, so it holds no data about OM-Cryfio users at all.
+Today the panel only asks the backend whether its key works, so it holds no data about OM-Cryfio users at all.
 
 ## Architecture
 
@@ -48,7 +49,7 @@ flowchart LR
 
     Admin --> Panel
     Panel --> PG
-    Panel -.->|planned| API
+    Panel -->|one key per role| API
 ```
 
 The panel has its own database, separate from the backend's. A page of the module works like this:
@@ -189,9 +190,56 @@ Each user's page (your name at the top right) has a **Two-factor** tab. On your 
 > - **API / Web services (SOAP server)**
 > - **DAV** (the WebDAV server)
 
+**9. Connect the panel to the backend**
+
+The panel needs the backend's address and one secret key per role. Create one key for Owner and one for Admin, and the SHA-256 hash of each. The panel uses the key, and the backend stores only the hash.
+
+Linux:
+
+```bash
+key=$(openssl rand -hex 32)
+echo "key:  $key"
+echo "hash: $(printf %s "$key" | sha256sum | cut -d ' ' -f 1)"
+```
+
+Windows PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$key = ($bytes | ForEach-Object { $_.ToString('x2') }) -join ''
+$hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($key))
+"key:  $key"
+"hash: $(($hash | ForEach-Object { $_.ToString('x2') }) -join '')"
+```
+
+Start the backend with the hash of the Owner key in `ADMIN_OWNER_KEY_HASHES` and the hash of the Admin key in `ADMIN_ADMIN_KEY_HASHES`. Dolibarr already uses port 8080, so give the backend another one, for example with `--server.port=8082`.
+
+Then stop the web server of step 6, set the variables in the same terminal and start it again.
+
+Linux:
+
+```bash
+export OMCRYFIO_BACKEND_URL=http://localhost:8082
+export OMCRYFIO_ADMIN_KEY_OWNER='<owner key>'
+export OMCRYFIO_ADMIN_KEY_ADMIN='<admin key>'
+php -S localhost:8080 -t ../dolibarr/htdocs
+```
+
+Windows PowerShell:
+
+```powershell
+$env:OMCRYFIO_BACKEND_URL = 'http://localhost:8082'
+$env:OMCRYFIO_ADMIN_KEY_OWNER = '<owner key>'
+$env:OMCRYFIO_ADMIN_KEY_ADMIN = '<admin key>'
+php -S localhost:8080 -t ../dolibarr/htdocs
+```
+
+The OM-Cryfio home page shows **Connected**, with the key in use and what it allows. If it shows **Not connected**, the line under it gives the reason.
+
 ### Daily use
 
-- Start the database with the command in step 2, then the web server with the command in step 6.
+- Start the database with the command in step 2, then set the variables of step 9 and start the web server from the same terminal.
 - Code changes in `omcryfioadmin/` apply on the next page load.
 - After changing the module's permissions, menu or tabs, disable and enable the module again.
 - If you lose both your authenticator and your recovery codes, click **Ask for a reset** on the code page, then have an Owner or administrator reset you from your Two-factor tab. If none of them can sign in, this removes two-factor setup for every account in development: `docker compose -f compose.dev.yaml exec postgres psql -U <DOLI_DB_USER> -d <DOLI_DB_NAME> -c "TRUNCATE llx_omcryfioadmin_totp, llx_omcryfioadmin_recovery_code"`.
@@ -206,6 +254,14 @@ Docker Compose reads these from `.env`. Enter the same values in the install wiz
 | `DOLI_DB_NAME` | Yes | Name of Dolibarr's database |
 | `DOLI_DB_USER` | Yes | Database user |
 | `DOLI_DB_PASSWORD` | Yes | Database password |
+
+The module reads these from the environment of the web server (step 9).
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `OMCRYFIO_BACKEND_URL` | Yes | Address of the backend, for example `http://localhost:8082` |
+| `OMCRYFIO_ADMIN_KEY_OWNER` | For Owners | Secret key of the Owner role |
+| `OMCRYFIO_ADMIN_KEY_ADMIN` | For Admins | Secret key of the Admin role |
 
 Dolibarr keeps its own settings in `../dolibarr/htdocs/conf/conf.php`, which the wizard fills in.
 
@@ -231,7 +287,7 @@ Then try your change in the browser. To check permissions, sign in as a user who
 
 ```text
 omcryfioadmin/        The Dolibarr module
-├── class/            Two-factor rules and Dolibarr hooks
+├── class/            Two-factor rules, backend client and Dolibarr hooks
 ├── core/modules/     Module descriptor: version, permissions, menu and tabs
 ├── langs/            Translations
 ├── lib/              Shared functions, such as template rendering
@@ -258,4 +314,4 @@ Keep in mind:
 - **A page holds the logic and a template holds the markup.** Twig escapes values by default; do not turn that off for data that comes from a user.
 - **Follow Dolibarr's own look** and use its functions before writing new ones.
 - **Administrators never see** file contents, keys, filenames, folder structures or sharing relationships.
-- **Secrets** stay in `.env` files, which Git ignores.
+- **Secrets** stay in environment variables or in `.env` files, which Git ignores.

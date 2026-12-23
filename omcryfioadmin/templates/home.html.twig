@@ -1,4 +1,26 @@
 {# Content of the module's home page. #}
 <div class="fichecenter">
 	<p class="opacitymedium">{{ trans('OmCryfioHomeText') }}</p>
+	<br>
+	<table class="border centpercent tableforfield">
+		<tr>
+			<td class="titlefield">{{ trans('OmCryfioBackendTitle') }}</td>
+			<td>{{ status|raw }}</td>
+		</tr>
+		{% if connection.error %}
+			<tr>
+				<td>{{ trans('OmCryfioBackendProblem') }}</td>
+				<td>{{ trans(connection.error) }}</td>
+			</tr>
+		{% else %}
+			<tr>
+				<td>{{ trans('OmCryfioBackendKey') }}</td>
+				<td>{{ connection.key_name }}</td>
+			</tr>
+			<tr>
+				<td>{{ trans('OmCryfioBackendScopes') }}</td>
+				<td>{{ connection.scopes|join(', ') }}</td>
+			</tr>
+		{% endif %}
+	</table>
 </div>
