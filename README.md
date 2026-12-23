@@ -2,11 +2,14 @@
 
 **The administration panel of OM-Cryfio, an end-to-end encrypted file storage service.**
 
-Files are encrypted on the user's device before they are uploaded. This panel is built on Dolibarr, with a custom module that holds the OM-Cryfio features. It is meant for managing accounts, and it never receives a password, a private key or the contents of a file.
+Files are encrypted on the user's device before they are uploaded. This panel is built on Dolibarr, with a custom module
+that holds the OM-Cryfio features. It is meant for managing accounts, and it never receives a password, a private key or
+the contents of a file.
 
 [Features](#features) · [Security model](#security-model) · [Architecture](#architecture) · [Quick start](#quick-start) · [Configuration](#configuration) · [Testing](#testing) · [Deployment](#deployment) · [Contributing](#contributing)
 
-**Related repositories:** [om-cryfio-backend](https://github.com/OM-SOLUTION/om-cryfio-backend) (REST API) and [om-cryfio-mobile](https://github.com/OM-SOLUTION/om-cryfio-mobile) (Android app).
+**Related repositories:** [om-cryfio-backend](https://github.com/OM-SOLUTION/om-cryfio-backend) (REST API)
+and [om-cryfio-mobile](https://github.com/OM-SOLUTION/om-cryfio-mobile) (Android app).
 
 Current module version: 0.1.0. The panel runs on Dolibarr 24 and is developed for ENSAH (2026-2027).
 
@@ -17,7 +20,8 @@ This is the base setup:
 - **OM-Cryfio module**, enabled from Dolibarr's module list
 - **Home page** under its own OM-Cryfio menu
 - **Owner and Admin roles** that control who can open it. An Owner can do everything an Admin can.
-- **Two-factor authentication** with an authenticator app for every account, with recovery codes and a reset on the user's request
+- **Two-factor authentication** with an authenticator app for every account, with recovery codes and a reset on the
+  user's request
 - **Twig templates** for the module's pages
 
 The connection to the backend and account management are not available yet. See the [roadmap](docs/roadmap.md).
@@ -26,14 +30,14 @@ The connection to the backend and account management are not available yet. See 
 
 The panel is for administration only. It is designed around what an administrator must never see.
 
-| Data | What the panel has |
-|---|---|
-| Passwords of OM-Cryfio users | Never received. |
-| Private keys and file keys | Never received. |
-| File contents | Never received. |
-| File and folder names, sharing relationships | Not shown to administrators. |
-| Administrator accounts | Stored by Dolibarr in its own database. |
-| Sign-in to the panel | A password and a code from an authenticator app. |
+| Data                                         | What the panel has                               |
+|----------------------------------------------|--------------------------------------------------|
+| Passwords of OM-Cryfio users                 | Never received.                                  |
+| Private keys and file keys                   | Never received.                                  |
+| File contents                                | Never received.                                  |
+| File and folder names, sharing relationships | Not shown to administrators.                     |
+| Administrator accounts                       | Stored by Dolibarr in its own database.          |
+| Sign-in to the panel                         | A password and a code from an authenticator app. |
 
 Today the panel does not connect to the backend, so it holds no data about OM-Cryfio users at all.
 
@@ -45,7 +49,6 @@ flowchart LR
     Panel["Dolibarr<br/>OM-Cryfio module"]
     PG[("PostgreSQL<br/>administration data")]
     API["Backend API<br/>accounts and storage"]
-
     Admin --> Panel
     Panel --> PG
     Panel -.->|planned| API
@@ -59,30 +62,30 @@ sequenceDiagram
     participant Page as Module page
     participant Dolibarr
     participant Twig
-
-    Admin->>Page: Open the page
-    Page->>Dolibarr: Load the session and check the permission
-    Dolibarr-->>Page: Allowed
-    Page->>Twig: Render the template
-    Twig-->>Admin: Page inside Dolibarr's header and menu
+    Admin ->> Page: Open the page
+    Page ->> Dolibarr: Load the session and check the permission
+    Dolibarr -->> Page: Allowed
+    Page ->> Twig: Render the template
+    Twig -->> Admin: Page inside Dolibarr's header and menu
 ```
 
 ### Tech stack
 
-| Area | Technology |
-|---|---|
-| Platform | Dolibarr 24.0.2 |
-| Language | PHP 8.2 or later |
-| Templates | Twig 3 |
+| Area             | Technology             |
+|------------------|------------------------|
+| Platform         | Dolibarr 24.0.2        |
+| Language         | PHP 8.2 or later       |
+| Templates        | Twig 3                 |
 | Two-factor codes | RobThree TwoFactorAuth |
-| Data | PostgreSQL 17 |
-| Dependencies | Composer |
+| Data             | PostgreSQL 17          |
+| Dependencies     | Composer               |
 
 ## Quick start
 
 You need **Git**, **PHP 8.2 or later**, **Composer** and **Docker** with Compose.
 
-PHP and Dolibarr run on your machine. PostgreSQL runs in Docker. Dolibarr is installed next to the repository, in `../dolibarr`. Run all commands from the repository root.
+PHP and Dolibarr run on your machine. PostgreSQL runs in Docker. Dolibarr is installed next to the repository, in
+`../dolibarr`. Run all commands from the repository root.
 
 **1. Clone the repository and create your `.env` file**
 
@@ -113,12 +116,12 @@ sudo apt install php-curl php-gd php-intl php-mbstring php-pgsql
 Windows: in `php.ini`, remove the `;` in front of these lines:
 
 ```ini
-extension=curl
-extension=gd
-extension=intl
-extension=mbstring
-extension=pgsql
-extension=pdo_pgsql
+extension = curl
+extension = gd
+extension = intl
+extension = mbstring
+extension = pgsql
+extension = pdo_pgsql
 ```
 
 **4. Download Dolibarr and install the module's libraries**
@@ -157,7 +160,8 @@ Open <http://localhost:8080/install/> and follow the wizard. On the configuratio
 - On Windows, replace every `\` with `/` in both directory fields. With backslashes the installation can fail.
 - Make sure the documents directory ends in `dolibarr/documents`, not `dolibarr/htdocs`.
 - Choose PostgreSQL as the database type, server `127.0.0.1`, port `5433`.
-- Enter the database name, user and password from your `.env`. Leave both creation boxes unticked: Docker has already created them.
+- Enter the database name, user and password from your `.env`. Leave both creation boxes unticked: Docker has already
+  created them.
 
 Then lock the installer, from a second terminal.
 
@@ -175,13 +179,21 @@ New-Item ../dolibarr/documents/install.lock
 
 **8. Enable the module**
 
-Sign in at <http://localhost:8080>, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**. Its home page is under the **OM-Cryfio** menu.
+Sign in at <http://localhost:8080>, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio
+Administration**. Its home page is under the **OM-Cryfio** menu.
 
-Roles are granted on a user's **Permissions** tab: **Admin** or **Owner**. A Dolibarr administrator has full control of the installation, so only Owners should be one. Only Owners should have Dolibarr's permission to create or modify users too: anyone who has it can give themselves Owner.
+Roles are granted on a user's **Permissions** tab: **Admin** or **Owner**. A Dolibarr administrator has full control of
+the installation, so only Owners should be one. Only Owners should have Dolibarr's permission to create or modify users
+too: anyone who has it can give themselves Owner.
 
-From then on every account needs two-factor authentication. On the next page you are asked to scan a QR code with an authenticator app, enter its code and save your recovery codes.
+From then on every account needs two-factor authentication. On the next page you are asked to scan a QR code with an
+authenticator app, enter its code and save your recovery codes.
 
-Each user's page (your name at the top right) has a **Two-factor** tab. On your own tab you can generate new recovery codes or link a new phone. Owners and Dolibarr administrators can open another user's tab and reset it, but only after that user has asked for it with **Ask for a reset** on the code page at sign-in. Signing in with a code cancels the request. Only a Dolibarr administrator can reset a Dolibarr administrator. A reset and a new phone both sign the user out on every other device.
+Each user's page (your name at the top right) has a **Two-factor** tab. On your own tab you can generate new recovery
+codes or link a new phone. Owners and Dolibarr administrators can open another user's tab and reset it, but only after
+that user has asked for it with **Ask for a reset** on the code page at sign-in. Signing in with a code cancels the
+request. Only a Dolibarr administrator can reset a Dolibarr administrator. A reset and a new phone both sign the user
+out on every other device.
 
 > [!WARNING]
 > Keep these Dolibarr modules disabled. Each of them lets someone in with a password alone, without the code:
@@ -194,24 +206,47 @@ Each user's page (your name at the top right) has a **Two-factor** tab. On your 
 - Start the database with the command in step 2, then the web server with the command in step 6.
 - Code changes in `omcryfioadmin/` apply on the next page load.
 - After changing the module's permissions, menu or tabs, disable and enable the module again.
-- If you lose both your authenticator and your recovery codes, click **Ask for a reset** on the code page, then have an Owner or administrator reset you from your Two-factor tab. If none of them can sign in, this removes two-factor setup for every account in development: `docker compose -f compose.dev.yaml exec postgres psql -U <DOLI_DB_USER> -d <DOLI_DB_NAME> -c "TRUNCATE llx_omcryfioadmin_totp, llx_omcryfioadmin_recovery_code"`.
+- If you lose both your authenticator and your recovery codes, click **Ask for a reset** on the code page, then have an
+  Owner or administrator reset you from your Two-factor tab. If none of them can sign in, this removes two-factor setup
+  for every account in development:
+  `docker compose -f compose.dev.yaml exec postgres psql -U <DOLI_DB_USER> -d <DOLI_DB_NAME> -c "TRUNCATE llx_omcryfioadmin_totp, llx_omcryfioadmin_recovery_code"`.
 - `docker compose -f compose.dev.yaml down` stops the database and keeps the data. Add `-v` to erase it.
 
 ## Configuration
 
 Docker Compose reads these from `.env`. Enter the same values in the install wizard.
 
-| Variable | Required | Purpose |
-|---|---|---|
-| `DOLI_DB_NAME` | Yes | Name of Dolibarr's database |
-| `DOLI_DB_USER` | Yes | Database user |
-| `DOLI_DB_PASSWORD` | Yes | Database password |
+| Variable           | Required | Purpose                     |
+|--------------------|----------|-----------------------------|
+| `DOLI_DB_NAME`     | Yes      | Name of Dolibarr's database |
+| `DOLI_DB_USER`     | Yes      | Database user               |
+| `DOLI_DB_PASSWORD` | Yes      | Database password           |
 
 Dolibarr keeps its own settings in `../dolibarr/htdocs/conf/conf.php`, which the wizard fills in.
 
+### Backend API client
+
+The client reads these environment variables from the PHP process:
+
+| Variable                 | Purpose                                                                              |
+|--------------------------|--------------------------------------------------------------------------------------|
+| `OMCRYFIO_API_BASE_URL`  | Admin API URL, for example `http://localhost:8080/api/v1/admin` in local development |
+| `OMCRYFIO_API_ADMIN_KEY` | Backend key for the Admin role                                                       |
+| `OMCRYFIO_API_OWNER_KEY` | Backend key for the Owner role                                                       |
+
+Keep keys in server-side configuration. Do not commit them or expose them to the browser. Docker Compose's `.env` file
+is not automatically loaded by PHP; configure the variables in the environment that starts PHP.
+
+The client does not authenticate Dolibarr users. Callers must check the signed-in user's permission before choosing a
+role, and pass a stable user identifier for backend audit records.
+
+To run the integration test, start the backend, configure the three variables in the terminal, then run:
+
+    php tests/api-client-smoke.php
+
 ## Testing
 
-There are no automated tests yet. Check the syntax of every PHP file of the module before opening a pull request.
+A backend API smoke test is available as described above. Check the syntax of every PHP file of the module before opening a pull request.
 
 Linux:
 
@@ -255,7 +290,8 @@ The panel is not ready to be deployed: there is no container image yet. It is pl
 
 Keep in mind:
 
-- **A page holds the logic and a template holds the markup.** Twig escapes values by default; do not turn that off for data that comes from a user.
+- **A page holds the logic and a template holds the markup.** Twig escapes values by default; do not turn that off for
+  data that comes from a user.
 - **Follow Dolibarr's own look** and use its functions before writing new ones.
 - **Administrators never see** file contents, keys, filenames, folder structures or sharing relationships.
 - **Secrets** stay in `.env` files, which Git ignores.
