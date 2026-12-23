@@ -4,6 +4,7 @@
  * Session and page helpers shared by the two-factor pages and hooks.
  */
 
+require_once __DIR__.'/roles.php';
 require_once __DIR__.'/view.php';
 
 /** Session entry holding the id of the user who passed the code check. */
@@ -32,7 +33,7 @@ function omcryfioadmin_forget_verified(): void
  */
 function omcryfioadmin_manages_twofactor(User $user): bool
 {
-	return $user->admin || $user->hasRight('omcryfioadmin', 'owner');
+	return $user->admin || omcryfioadmin_role($user) === 'owner';
 }
 
 /**

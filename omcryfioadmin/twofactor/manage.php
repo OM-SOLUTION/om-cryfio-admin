@@ -80,6 +80,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, array('confirm_ne
 		$accepted = $twoFactor->verify($viewerId, $code);
 		if ($accepted) {
 			$twoFactor->reset($viewerId);
+			// The reset ends every session of the user. This one asked for it, so it
+			// is dated as new and stays.
+			$_SESSION['dol_logindate'] = dol_now('gmt');
 			// The two-factor gate now holds the user on the setup page until the new phone is linked.
 			omcryfioadmin_forget_verified();
 			omcryfioadmin_redirect(dol_buildpath('/omcryfioadmin/twofactor/setup.php', 1));

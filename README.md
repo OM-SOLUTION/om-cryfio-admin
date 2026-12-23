@@ -181,7 +181,13 @@ Roles are granted on a user's **Permissions** tab: **Admin** or **Owner**. A Dol
 
 From then on every account needs two-factor authentication. On the next page you are asked to scan a QR code with an authenticator app, enter its code and save your recovery codes.
 
-Each user's page (your name at the top right) has a **Two-factor** tab. On your own tab you can generate new recovery codes or link a new phone. Owners and Dolibarr administrators can open another user's tab and reset it, but only after that user has asked for it with **Ask for a reset** on the code page at sign-in. Signing in with a code cancels the request. Only a Dolibarr administrator can reset a Dolibarr administrator.
+Each user's page (your name at the top right) has a **Two-factor** tab. On your own tab you can generate new recovery codes or link a new phone. Owners and Dolibarr administrators can open another user's tab and reset it, but only after that user has asked for it with **Ask for a reset** on the code page at sign-in. Signing in with a code cancels the request. Only a Dolibarr administrator can reset a Dolibarr administrator. A reset and a new phone both sign the user out on every other device.
+
+> [!WARNING]
+> Keep these Dolibarr modules disabled. Each of them lets someone in with a password alone, without the code:
+> - **API / Web services (REST server)**
+> - **API / Web services (SOAP server)**
+> - **DAV** (the WebDAV server)
 
 ### Daily use
 

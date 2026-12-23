@@ -229,15 +229,29 @@ class OmCryfioTwoFactor
 	}
 
 	/**
-	 * Removes the user's app and recovery codes: their next step is a new setup.
-	 * The caller checks who may ask for this.
+	 * Removes the user's app and recovery codes and signs them out everywhere:
+	 * their next step is a new sign-in and setup. The caller checks who may ask
+	 * for this.
 	 */
 	public function reset(int $userId): void
 	{
 		$this->db->begin();
 		$this->query('DELETE FROM '.$this->recoveryTable.' WHERE fk_user = '.$userId);
 		$this->query('DELETE FROM '.$this->totpTable.' WHERE fk_user = '.$userId);
+		$this->endSessions($userId);
 		$this->db->commit();
+	}
+
+	/**
+	 * Ends the user's open sessions, so one left on a lost phone or laptop does not
+	 * outlive a reset. Dolibarr drops, on their next page, the sessions started
+	 * before this date, which it reads as GMT.
+	 */
+	private function endSessions(int $userId): void
+	{
+		$now = $this->db->idate(dol_now(), 'gmt');
+
+		$this->query('UPDATE '.MAIN_DB_PREFIX."user SET flagdelsessionsbefore = '$now' WHERE rowid = $userId");
 	}
 
 	/**
