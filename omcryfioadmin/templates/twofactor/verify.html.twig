@@ -1,0 +1,20 @@
+{# Asks for a code from the app, or a recovery code. Without either, asks for a reset. #}
+{% extends 'twofactor/layout.html.twig' %}
+
+{% block title %}{{ trans('OmCryfio2faTitle') }}{% endblock %}
+
+{% block content %}
+	<p>{{ trans('OmCryfio2faVerifyHelp') }}</p>
+	{{ include('twofactor/code_form.html.twig', {action: 'verify', button: trans('OmCryfio2faVerify'), inputmode: 'text', maxlength: 20}) }}
+	<br>
+	{% if reset_requested_on %}
+		<div class="info">{{ trans('OmCryfio2faResetRequestedOn') }} {{ reset_requested_on }}.<br>{{ trans('OmCryfio2faResetRequestedHelp') }}</div>
+	{% else %}
+		<form method="post" action="{{ action_url }}">
+			<input type="hidden" name="token" value="{{ token }}">
+			<input type="hidden" name="action" value="askreset">
+			<p class="opacitymedium">{{ trans('OmCryfio2faLostBoth') }}</p>
+			<input type="submit" class="button small" value="{{ trans('OmCryfio2faAskReset') }}">
+		</form>
+	{% endif %}
+{% endblock %}

@@ -1,28 +1,35 @@
 <?php
 
+/**
+ * Home page of the module.
+ */
+
+// Load Dolibarr. The path depends on where the module is installed.
 $res = 0;
 if (!$res && file_exists('../../main.inc.php')) {
-    $res = @include '../../main.inc.php';
+	$res = @include '../../main.inc.php';
 }
 if (!$res && file_exists('../main.inc.php')) {
-    $res = @include '../main.inc.php';
+	$res = @include '../main.inc.php';
 }
 if (!$res && !empty($_SERVER['DOCUMENT_ROOT']) && file_exists($_SERVER['DOCUMENT_ROOT'].'/main.inc.php')) {
-    $res = @include $_SERVER['DOCUMENT_ROOT'].'/main.inc.php';
+	$res = @include $_SERVER['DOCUMENT_ROOT'].'/main.inc.php';
 }
 if (!$res) {
-    die('Include of main fails');
+	die('Include of main fails');
 }
 
-require_once __DIR__ . '/lib/view.php';
+require_once __DIR__.'/lib/roles.php';
+require_once __DIR__.'/lib/view.php';
 
 $langs->loadLangs(array('omcryfioadmin@omcryfioadmin'));
 
 if (!isModEnabled('omcryfioadmin')) {
-    accessforbidden('Module not enabled');
+	accessforbidden('Module not enabled');
 }
-if (!$user->hasRight('omcryfioadmin', 'read')) {
-    accessforbidden();
+// Either role opens the home page.
+if (omcryfioadmin_role($user) === '') {
+	accessforbidden();
 }
 
 llxHeader('', $langs->trans('OmCryfioAdminTitle'));

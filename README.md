@@ -16,10 +16,11 @@ This is the base setup:
 
 - **OM-Cryfio module**, enabled from Dolibarr's module list
 - **Home page** under its own OM-Cryfio menu
-- **Permission** that controls who can open it
+- **Owner and Admin roles** that control who can open it. An Owner can do everything an Admin can.
+- **Two-factor authentication** with an authenticator app for every account, with recovery codes and a reset on the user's request
 - **Twig templates** for the module's pages
 
-Roles, two-factor authentication, the connection to the backend and account management are not available yet. See the [roadmap](docs/roadmap.md).
+The connection to the backend and account management are not available yet. See the [roadmap](docs/roadmap.md).
 
 ## Security model
 
@@ -32,6 +33,7 @@ The panel is for administration only. It is designed around what an administrato
 | File contents | Never received. |
 | File and folder names, sharing relationships | Not shown to administrators. |
 | Administrator accounts | Stored by Dolibarr in its own database. |
+| Sign-in to the panel | A password and a code from an authenticator app. |
 
 Today the panel does not connect to the backend, so it holds no data about OM-Cryfio users at all.
 
@@ -72,6 +74,7 @@ sequenceDiagram
 | Platform | Dolibarr 24.0.2 |
 | Language | PHP 8.2 or later |
 | Templates | Twig 3 |
+| Two-factor codes | RobThree TwoFactorAuth |
 | Data | PostgreSQL 17 |
 | Dependencies | Composer |
 
@@ -174,11 +177,24 @@ New-Item ../dolibarr/documents/install.lock
 
 Sign in at <http://localhost:8080>, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**. Its home page is under the **OM-Cryfio** menu.
 
+Roles are granted on a user's **Permissions** tab: **Admin** or **Owner**. A Dolibarr administrator has full control of the installation, so only Owners should be one. Only Owners should have Dolibarr's permission to create or modify users too: anyone who has it can give themselves Owner.
+
+From then on every account needs two-factor authentication. On the next page you are asked to scan a QR code with an authenticator app, enter its code and save your recovery codes.
+
+Each user's page (your name at the top right) has a **Two-factor** tab. On your own tab you can generate new recovery codes or link a new phone. Owners and Dolibarr administrators can open another user's tab and reset it, but only after that user has asked for it with **Ask for a reset** on the code page at sign-in. Signing in with a code cancels the request. Only a Dolibarr administrator can reset a Dolibarr administrator. A reset and a new phone both sign the user out on every other device.
+
+> [!WARNING]
+> Keep these Dolibarr modules disabled. Each of them lets someone in with a password alone, without the code:
+> - **API / Web services (REST server)**
+> - **API / Web services (SOAP server)**
+> - **DAV** (the WebDAV server)
+
 ### Daily use
 
 - Start the database with the command in step 2, then the web server with the command in step 6.
 - Code changes in `omcryfioadmin/` apply on the next page load.
-- After changing the module's permissions or menu, disable and enable the module again.
+- After changing the module's permissions, menu or tabs, disable and enable the module again.
+- If you lose both your authenticator and your recovery codes, click **Ask for a reset** on the code page, then have an Owner or administrator reset you from your Two-factor tab. If none of them can sign in, this removes two-factor setup for every account in development: `docker compose -f compose.dev.yaml exec postgres psql -U <DOLI_DB_USER> -d <DOLI_DB_NAME> -c "TRUNCATE llx_omcryfioadmin_totp, llx_omcryfioadmin_recovery_code"`.
 - `docker compose -f compose.dev.yaml down` stops the database and keeps the data. Add `-v` to erase it.
 
 ## Configuration
@@ -215,10 +231,13 @@ Then try your change in the browser. To check permissions, sign in as a user who
 
 ```text
 omcryfioadmin/        The Dolibarr module
-├── core/modules/     Module descriptor: version, permissions and menu
+├── class/            Two-factor rules and Dolibarr hooks
+├── core/modules/     Module descriptor: version, permissions, menu and tabs
 ├── langs/            Translations
 ├── lib/              Shared functions, such as template rendering
+├── sql/              Tables of the module
 ├── templates/        Twig templates
+├── twofactor/        Two-factor pages
 └── index.php         Home page
 docs/roadmap.md       Planned features
 compose.dev.yaml      PostgreSQL for development
