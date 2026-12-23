@@ -13,7 +13,7 @@ The administration panel is separate from the storage platform. It keeps its own
 | 5 | Accounts | search and view accounts, status and storage used; suspend, reactivate, sign a user out | Yes | To do |
 | 6 | Owner screens | statistics, audit log, maintenance mode, registration settings | Yes | To do |
 | 7 | Sign-in log | sign-ins to Dolibarr and two-factor resets, for Owners | No | To do |
-| 8 | Cleanup and branding | disable unused Dolibarr modules, OM-Cryfio name and logo | No | Later |
+| 8 | Cleanup and branding | disable unused Dolibarr modules, hide the user form fields an account does not need (address, phone and fax, salary and rates, job position, date of birth), OM-Cryfio name and logo | No | Later |
 | 9 | Container image | ready-to-deploy Dolibarr with the module | No | Later |
 
 ## Approach
