@@ -37,12 +37,18 @@ class modOmCryfioAdmin extends DolibarrModules
 		$this->conflictwith = array();
 
 		// Extras
-		$this->module_parts = array();
+		// "login" covers the sign-in hook, "main" the hook run on every page.
+		$this->module_parts = array('hooks' => array('login', 'main'));
 		$this->dirs = array();
 		$this->config_page_url = array();
 		$this->const = array();
 		$this->boxes = array();
 		$this->cronjobs = array();
+
+		// "Two-factor" tab on a user's page, for that user, Owners and administrators.
+		$this->tabs = array(
+			array('data' => 'user:+omcryfio2fa:OmCryfio2faTab:omcryfioadmin@omcryfioadmin:$user->admin || $user->hasRight("omcryfioadmin", "owner") || $user->id == $object->id:/omcryfioadmin/twofactor/manage.php?id=__ID__'),
+		);
 
 		// Rights: the two roles of the backend's admin API. An Owner can do everything an Admin can.
 		$this->rights = array();
@@ -73,5 +79,21 @@ class modOmCryfioAdmin extends DolibarrModules
 			'target' => '',
 			'user' => 0,
 		);
+	}
+
+	/**
+	 * Runs when the module is enabled: creates the tables, then registers
+	 * the hooks, permissions and menu.
+	 *
+	 * @param string $options Options passed by Dolibarr
+	 * @return int 1 if enabled, 0 on failure
+	 */
+	public function init($options = ''): int
+	{
+		if ($this->_load_tables('/omcryfioadmin/sql/') <= 0) {
+			return 0;
+		}
+
+		return $this->_init(array(), $options);
 	}
 }

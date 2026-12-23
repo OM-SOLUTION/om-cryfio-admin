@@ -1,0 +1,10 @@
+{# Shown once, right after setup. #}
+{% extends 'twofactor/layout.html.twig' %}
+
+{% block title %}{{ trans('OmCryfio2faRecoveryTitle') }}{% endblock %}
+
+{% block content %}
+	<div class="warning">{{ trans('OmCryfio2faRecoveryHelp') }}</div>
+	{{ include('twofactor/recovery_code_list.html.twig') }}
+	<p><a class="butAction butActionLogin small" href="{{ continue_url }}">{{ trans('OmCryfio2faContinue') }}</a></p>
+{% endblock %}

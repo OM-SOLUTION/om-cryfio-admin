@@ -1,0 +1,12 @@
+{# Links an authenticator app: QR code, key for manual entry and the first code. #}
+{% extends 'twofactor/layout.html.twig' %}
+
+{% block title %}{{ trans('OmCryfio2faSetupTitle') }}{% endblock %}
+
+{% block content %}
+	<p>{{ trans('OmCryfio2faSetupHelp') }}</p>
+	{# The white frame keeps the QR code readable on dark themes. #}
+	<p><img src="{{ qr_code }}" alt="{{ trans('OmCryfio2faQrAlt') }}" style="background: #fff; padding: 16px;"></p>
+	<p class="opacitymedium">{{ trans('OmCryfio2faManualKey') }}<br><code>{{ secret }}</code></p>
+	{{ include('twofactor/code_form.html.twig', {action: 'activate', button: trans('OmCryfio2faActivate'), inputmode: 'numeric', maxlength: 7}) }}
+{% endblock %}

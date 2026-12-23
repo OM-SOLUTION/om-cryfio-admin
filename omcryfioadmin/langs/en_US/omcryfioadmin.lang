@@ -1,4 +1,44 @@
+# Module and home page
 ModuleOmCryfioAdminName=OM-Cryfio Administration
 ModuleOmCryfioAdminDesc=Administration area of the OM-Cryfio platform
 OmCryfioAdminTitle=OM-Cryfio
 OmCryfioHomeText=OM-Cryfio administration. Account management is not available yet.
+
+# Two-factor authentication
+OmCryfio2faTitle=Two-factor authentication
+OmCryfio2faSetupTitle=Set up two-factor authentication
+OmCryfio2faSetupHelp=Scan this QR code with an authenticator app, then enter the 6-digit code it shows.
+OmCryfio2faQrAlt=QR code for your authenticator app
+OmCryfio2faManualKey=Cannot scan it? Enter this key in the app:
+OmCryfio2faCodeLabel=Code
+OmCryfio2faActivate=Activate
+OmCryfio2faVerify=Verify
+OmCryfio2faVerifyHelp=Enter the 6-digit code from your authenticator app, or one of your recovery codes.
+OmCryfio2faWrongCode=That code is not correct.
+OmCryfio2faLocked=Too many wrong codes. Wait 15 minutes and try again.
+OmCryfio2faRecoveryTitle=Save your recovery codes
+OmCryfio2faRecoveryHelp=Each code signs you in once if you lose your phone. They are shown only now: store them somewhere safe.
+OmCryfio2faContinue=I have saved them
+OmCryfio2faSignOut=Sign out
+OmCryfio2faLostBoth=Lost your phone and your recovery codes?
+OmCryfio2faAskReset=Ask for a reset
+OmCryfio2faResetRequestedOn=Reset requested on
+OmCryfio2faResetRequestedHelp=Contact an Owner or a Dolibarr administrator. Signing in with a code cancels the request.
+
+# Two-factor tab of a user's page
+OmCryfio2faTab=Two-factor
+OmCryfio2faStatus=Status
+OmCryfio2faEnabled=Active
+OmCryfio2faNotSetUp=Not set up yet
+OmCryfio2faActivatedOn=Active since
+OmCryfio2faCodesLeft=Recovery codes left
+OmCryfio2faNewCodes=Generate new recovery codes
+OmCryfio2faNewCodesQuestion=Your old recovery codes will stop working.
+OmCryfio2faNewPhone=Link a new phone
+OmCryfio2faNewPhoneQuestion=Your current app and recovery codes will stop working, your other devices are signed out, and you will scan a new QR code.
+OmCryfio2faReset=Reset two-factor
+OmCryfio2faResetQuestion=Check that this person really asked: the request only shows that someone knows their password. Their app and recovery codes will stop working, they are signed out everywhere, and a new QR code is scanned at the next sign-in.
+OmCryfio2faYourCode=Code from your authenticator app
+OmCryfio2faAnyCode=Authenticator or recovery code
+OmCryfio2faResetDone=Two-factor authentication has been reset.
+OmCryfio2faNoResetRequest=A reset is possible only after this user asks for one on the code page at sign-in.

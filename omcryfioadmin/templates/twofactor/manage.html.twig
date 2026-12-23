@@ -1,0 +1,41 @@
+{# Content of a user's "Two-factor" tab, under Dolibarr's user banner. #}
+<div class="underbanner clearboth"></div>
+{# Only after a button was clicked. #}
+{% if confirmation %}
+	{{ include('twofactor/confirm_form.html.twig', confirmation) }}
+{% endif %}
+<div class="fichecenter">
+	<table class="border centpercent tableforfield">
+		<tr>
+			<td class="titlefield">{{ trans('OmCryfio2faStatus') }}</td>
+			<td>{{ status|raw }}</td>
+		</tr>
+		{% if activated_on %}
+			<tr>
+				<td>{{ trans('OmCryfio2faActivatedOn') }}</td>
+				<td>{{ activated_on }}</td>
+			</tr>
+			<tr>
+				<td>{{ trans('OmCryfio2faCodesLeft') }}</td>
+				<td>{{ codes_left }} / {{ codes_total }}</td>
+			</tr>
+		{% endif %}
+		{% if reset_requested_on %}
+			<tr>
+				<td>{{ trans('OmCryfio2faResetRequestedOn') }}</td>
+				<td>{{ reset_requested_on }}</td>
+			</tr>
+		{% endif %}
+	</table>
+	{% if awaiting_request %}
+		<br>
+		<span class="opacitymedium">{{ trans('OmCryfio2faNoResetRequest') }}</span>
+	{% endif %}
+
+	{# Only right after new codes were generated. #}
+	{% if codes %}
+		<br>
+		<div class="warning">{{ trans('OmCryfio2faRecoveryHelp') }}</div>
+		{{ include('twofactor/recovery_code_list.html.twig') }}
+	{% endif %}
+</div>

@@ -1,0 +1,17 @@
+{# Frame shared by the two-factor pages, with the classes of Dolibarr's login screen. #}
+<body class="body bodylogin">
+<div class="login_center center" style="background: linear-gradient(4deg, var(--colorbackbody) 52%, rgb({{ header_color }}) 52.1%);">
+	<div class="login_vertical_align">
+		<div class="login_table_title center">{% block title %}{% endblock %}</div>
+		<div class="login_table">
+			{% block content %}{% endblock %}
+			<br>
+			<a class="alogin" href="{{ logout_url }}">{{ trans('OmCryfio2faSignOut') }}</a>
+		</div>
+		{% if error %}
+			<br>
+			<div class="center login_main_message"><div class="error">{{ trans(error) }}</div></div>
+		{% endif %}
+	</div>
+</div>
+</body>
