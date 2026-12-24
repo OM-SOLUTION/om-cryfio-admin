@@ -206,6 +206,42 @@ class omcryfioapiclient
         );
     }
 
+    /**
+     * Read the current maintenance state.
+     *
+     * The backend requires the OPS_MAINTENANCE scope.
+     */
+    public function getMaintenance(): array
+    {
+        $response = $this->get('/maintenance');
+        $data = $response['data'] ?? null;
+
+        if (
+            !is_array($data) ||
+            !isset($data['enabled']) ||
+            !is_bool($data['enabled'])
+        ) {
+            throw new RuntimeException('The backend returned an invalid maintenance state.');
+        }
+        return $data;
+    }
+
+    /**
+     * Enable maintenance with an optional message.
+     */
+    public function enableMaintenance(?string $message = null): void
+    {
+        $this->request('POST', '/maintenance', array('message' => $message));
+    }
+
+    /**
+     * Disable maintenance.
+     */
+    public function disableMaintenance(): void
+    {
+        $this->request('DELETE', '/maintenance');
+    }
+
     private function get(string $path): array
     {
         return $this->request('GET', $path);
@@ -251,10 +287,26 @@ class omcryfioapiclient
                     return strlen($chunk);
                 }
         ));
-        if ($method === 'PUT') {
-            curl_setopt($handle, CURLOPT_CUSTOMREQUEST, 'PUT');
-            curl_setopt($handle, CURLOPT_POSTFIELDS, json_encode($payload, JSON_THROW_ON_ERROR));
+        if ($method === 'PUT' || $method === 'POST') {
+            try {
+                $jsonPayload = json_encode(
+                    $payload,
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
+                );
+            } catch (JsonException $exception) {
+                throw new InvalidArgumentException(
+                    'The request body cannot be encoded as JSON.',
+                    0,
+                    $exception
+                );
+            }
+
+            curl_setopt($handle, CURLOPT_CUSTOMREQUEST, $method);
+            curl_setopt($handle, CURLOPT_POSTFIELDS, $jsonPayload);
+        } elseif ($method === 'DELETE') {
+            curl_setopt($handle, CURLOPT_CUSTOMREQUEST, 'DELETE');
         }
+
         try {
             $success = curl_exec($handle);
             $status = (int)curl_getinfo($handle, CURLINFO_HTTP_CODE);
