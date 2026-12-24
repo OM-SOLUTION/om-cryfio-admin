@@ -82,62 +82,6 @@ class omcryfioapiclient
     }
 
     /**
-     * Sends a GET request to a fixed admin endpoint.
-     */
-    private function get(string $path): array
-    {
-        if (!function_exists('curl_init')) {
-            throw new RuntimeException('The PHP cURL extension is required.');
-        }
-        $handle = curl_init($this->baseUrl . $path);
-        if ($handle === false) {
-            throw new RuntimeException('Could not initialize the backend connection.');
-        }
-        $body = '';
-        $maxReponseBytes = 1024 * 1024;
-        curl_setopt_array($handle, array(
-            CURLOPT_HTTPHEADER => array(
-                'Accept: application/json',
-                'X-Admin-Key: ' . $this->apiKey,
-                'X-Acting-User: ' . $this->actingUser,
-                'X-Request-Id: ' . bin2hex(random_bytes(16)),
-            ),
-            CURLOPT_CONNECTTIMEOUT => 3,
-            CURLOPT_TIMEOUT => 10,
-            CURLOPT_FOLLOWLOCATION => false,
-            CURLOPT_WRITEFUNCTION =>
-                static function ($handle, string $chunk) use (&$body, $maxReponseBytes): int {
-                    if (strlen($body) + strlen($chunk) > $maxReponseBytes) {
-                        return 0;
-                    }
-                    $body .= $chunk;
-                    return strlen($chunk);
-                }
-        ));
-        try {
-            $success = curl_exec($handle);
-            $status = (int)curl_getinfo($handle, CURLINFO_HTTP_CODE);
-        } finally {
-            curl_close($handle);
-        }
-        if ($success === false) {
-            throw new RuntimeException('The backend request failed or timed out.');
-        }
-        if ($status < 200 || $status > 299) {
-            throw new RuntimeException('The backend returned HTTP ' . $status . '.');
-        }
-        try {
-            $respone = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
-        } catch (JsonException $exception) {
-            throw new RuntimeException('The backend returned invalid JSON.', 0, $exception);
-        }
-        if (!is_array($respone) || ($respone['success'] ?? null) !== true) {
-            throw new RuntimeException('The backend returned an invalid success response.');
-        }
-        return $respone;
-    }
-
-    /**
      * Search accounts. Pages are zero-based.
      *
      * @return array Account items and pagination information
@@ -210,4 +154,143 @@ class omcryfioapiclient
         return $data;
     }
 
+    /**
+     * Retrieve the current registration settings.
+     *
+     * The backend requires the REGISTRATION_MANAGE scope.
+     */
+    public function getRegistrationSettings(): array
+    {
+        $response = $this->get('/registration');
+        $data = $response['data'] ?? null;
+        if (
+            !is_array($data) ||
+            !isset($data['mode']) ||
+            !is_string($data['mode'])
+        ) {
+            throw new RuntimeException('The backend returned invalid registration settings.');
+        }
+        return $data;
+    }
+
+    /**
+     * Change the registration mode.
+     */
+    public function changeRegistrationMode(string $mode): array
+    {
+        if (!in_array($mode, array('OPEN', 'INVITE_ONLY', 'CLOSED'), true)) {
+            throw new InvalidArgumentException('Invalid registration mode.');
+        }
+        return $this->registrationResult(
+            $this->put('/registration/mode', array('mode' => $mode))
+        );
+    }
+
+    /**
+     * Set an invite code, or generate one when $code is null or blank.
+     */
+    public function changeInviteCode(?string $code = null): array
+    {
+        if ($code !== null) {
+            $code = trim($code);
+        }
+        if (
+            $code !== null &&
+            $code !== '' &&
+            !preg_match('/\A[A-Za-z0-9_-]{6,64}\z/', $code)
+        ) {
+            throw new InvalidArgumentException('Invalid invite code.');
+        }
+        return $this->registrationResult(
+            $this->put('/registration/invite-code', array('inviteCode' => $code))
+        );
+    }
+
+    private function get(string $path): array
+    {
+        return $this->request('GET', $path);
+    }
+
+    private function put(string $path, array $payload): array
+    {
+        return $this->request('PUT', $path, $payload);
+    }
+
+    private function request(
+        string $method,
+        string $path,
+        ?array $payload = null
+    ): array
+    {
+        if (!function_exists('curl_init')) {
+            throw new RuntimeException('The PHP cURL extension is required.');
+        }
+        $handle = curl_init($this->baseUrl . $path);
+        if ($handle === false) {
+            throw new RuntimeException('Could not initialize the backend connection.');
+        }
+        $body = '';
+        $maxReponseBytes = 1024 * 1024;
+        curl_setopt_array($handle, array(
+            CURLOPT_HTTPHEADER => array(
+                'Accept: application/json',
+                'Content-Type: application/json',
+                'X-Admin-Key: ' . $this->apiKey,
+                'X-Acting-User: ' . $this->actingUser,
+                'X-Request-Id: ' . bin2hex(random_bytes(16)),
+            ),
+            CURLOPT_CONNECTTIMEOUT => 3,
+            CURLOPT_TIMEOUT => 10,
+            CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_WRITEFUNCTION =>
+                static function ($handle, string $chunk) use (&$body, $maxReponseBytes): int {
+                    if (strlen($body) + strlen($chunk) > $maxReponseBytes) {
+                        return 0;
+                    }
+                    $body .= $chunk;
+                    return strlen($chunk);
+                }
+        ));
+        if ($method === 'PUT') {
+            curl_setopt($handle, CURLOPT_CUSTOMREQUEST, 'PUT');
+            curl_setopt($handle, CURLOPT_POSTFIELDS, json_encode($payload, JSON_THROW_ON_ERROR));
+        }
+        try {
+            $success = curl_exec($handle);
+            $status = (int)curl_getinfo($handle, CURLINFO_HTTP_CODE);
+        } finally {
+            curl_close($handle);
+        }
+        if ($success === false) {
+            throw new RuntimeException('The backend request failed or timed out.');
+        }
+        if ($status < 200 || $status > 299) {
+            throw new RuntimeException('The backend returned HTTP ' . $status . '.');
+        }
+        try {
+            $respone = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
+        } catch (JsonException $exception) {
+            throw new RuntimeException('The backend returned invalid JSON.', 0, $exception);
+        }
+        if (!is_array($respone) || ($respone['success'] ?? null) !== true) {
+            throw new RuntimeException('The backend returned an invalid success response.');
+        }
+        return $respone;
+    }
+
+    /**
+     * Validate the registration settings returned by the backend.
+     */
+    private function registrationResult(array $respone): array
+    {
+        $data = $respone['data'] ?? null;
+        if (
+            !is_array($data) ||
+            !isset($data['mode']) ||
+            !is_string($data['mode'])
+        ) {
+            throw new RuntimeException('The backend returned invalid registration settings.');
+        }
+        return $data;
+    }
 }
