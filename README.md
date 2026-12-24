@@ -147,13 +147,15 @@ New-Item ../dolibarr/htdocs/conf/conf.php
 
 **6. Start the web server and keep it running**
 
+Dolibarr uses port 8081, because the backend uses 8080.
+
 ```bash
-php -S localhost:8080 -t ../dolibarr/htdocs
+php -S localhost:8081 -t ../dolibarr/htdocs
 ```
 
 **7. Install Dolibarr**
 
-Open <http://localhost:8080/install/> and follow the wizard. On the configuration page:
+Open <http://localhost:8081/install/> and follow the wizard. On the configuration page:
 
 - On Windows, replace every `\` with `/` in both directory fields. With backslashes the installation can fail.
 - Make sure the documents directory ends in `dolibarr/documents`, not `dolibarr/htdocs`.
@@ -176,7 +178,7 @@ New-Item ../dolibarr/documents/install.lock
 
 **8. Enable the module**
 
-Sign in at <http://localhost:8080>, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**. Its home page is under the **OM-Cryfio** menu.
+Sign in at <http://localhost:8081>, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**. Its home page is under the **OM-Cryfio** menu.
 
 Roles are granted on a user's **Permissions** tab: **Admin** or **Owner**. A Dolibarr administrator has full control of the installation, so only Owners should be one. Only Owners should have Dolibarr's permission to create or modify users too: anyone who has it can give themselves Owner.
 
@@ -213,32 +215,33 @@ $hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UT
 "hash: $(($hash | ForEach-Object { $_.ToString('x2') }) -join '')"
 ```
 
-Start the backend with the hash of the Owner key in `ADMIN_OWNER_KEY_HASHES` and the hash of the Admin key in `ADMIN_ADMIN_KEY_HASHES`. Dolibarr already uses port 8080, so give the backend another one, for example with `--server.port=8082`.
+Start the backend with the hash of the Owner key in `ADMIN_OWNER_KEY_HASHES` and the hash of the Admin key in `ADMIN_ADMIN_KEY_HASHES`. The backend listens on its default port, 8080.
 
 Then stop the web server of step 6, set the variables in the same terminal and start it again.
 
 Linux:
 
 ```bash
-export OMCRYFIO_BACKEND_URL=http://localhost:8082
+export OMCRYFIO_BACKEND_URL=http://localhost:8080
 export OMCRYFIO_ADMIN_KEY_OWNER='<owner key>'
 export OMCRYFIO_ADMIN_KEY_ADMIN='<admin key>'
-php -S localhost:8080 -t ../dolibarr/htdocs
+php -S localhost:8081 -t ../dolibarr/htdocs
 ```
 
 Windows PowerShell:
 
 ```powershell
-$env:OMCRYFIO_BACKEND_URL = 'http://localhost:8082'
+$env:OMCRYFIO_BACKEND_URL = 'http://localhost:8080'
 $env:OMCRYFIO_ADMIN_KEY_OWNER = '<owner key>'
 $env:OMCRYFIO_ADMIN_KEY_ADMIN = '<admin key>'
-php -S localhost:8080 -t ../dolibarr/htdocs
+php -S localhost:8081 -t ../dolibarr/htdocs
 ```
 
 The OM-Cryfio home page shows **Connected**, with the key in use and what it allows. If it shows **Not connected**, the line under it gives the reason.
 
 ### Daily use
 
+- If you installed Dolibarr on port 8080 before, set `$dolibarr_main_url_root` to `http://localhost:8081` in `../dolibarr/htdocs/conf/conf.php`.
 - Start the database with the command in step 2, then set the variables of step 9 and start the web server from the same terminal.
 - Code changes in `omcryfioadmin/` apply on the next page load.
 - After changing the module's permissions, menu or tabs, disable and enable the module again.
@@ -259,7 +262,7 @@ The module reads these from the environment of the web server (step 9).
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `OMCRYFIO_BACKEND_URL` | Yes | Address of the backend, for example `http://localhost:8082` |
+| `OMCRYFIO_BACKEND_URL` | Yes | Address of the backend, for example `http://localhost:8080` |
 | `OMCRYFIO_ADMIN_KEY_OWNER` | For Owners | Secret key of the Owner role |
 | `OMCRYFIO_ADMIN_KEY_ADMIN` | For Admins | Secret key of the Admin role |
 
