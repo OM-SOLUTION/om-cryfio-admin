@@ -1,6 +1,7 @@
 <?php
+require_once __DIR__ . '/../vendor/autoload.php';
 
-class omcryfioapiclien
+class omcryfioapiclient
 {
     private string $baseUrl;
     private string $apiKey;
@@ -11,8 +12,16 @@ class omcryfioapiclien
         if (!in_array($role, array('admin', 'owner'), true)) {
             throw new InvalidArgumentException('An authorized role is required.');
         }
+        $localConfig = Dotenv\Dotenv::createArrayBacked(dirname(__DIR__, 2))->safeLoad();
         $baseUrl = getenv('OMCRYFIO_API_BASE_URL');
-        $apiKey = getenv($role == 'owner' ? 'OMCRYFIO_API_OWNER_KEY' : 'OMCRYFIO_API_ADMIN_KEY');
+        if ($baseUrl === false) {
+            $baseUrl = $localConfig['OMCRYFIO_API_BASE_URL'] ?? false;
+        }
+        $keyName = $role === 'owner' ? 'OMCRYFIO_API_OWNER_KEY' : 'OMCRYFIO_API_ADMIN_KEY';
+        $apiKey = getenv($keyName);
+        if ($apiKey === false) {
+            $apiKey = $localConfig[$keyName] ?? false;
+        }
 
         if ($baseUrl === false || $baseUrl === '') {
             throw new RuntimeException('The backend API URL is not configured.');
@@ -126,6 +135,79 @@ class omcryfioapiclien
             throw new RuntimeException('The backend returned an invalid success response.');
         }
         return $respone;
+    }
+
+    /**
+     * Search accounts. Pages are zero-based.
+     *
+     * @return array Account items and pagination information
+     */
+    public function listAccounts(
+        ?string $email = null,
+        ?string $status = null,
+        int     $page = 0,
+        int     $size = 20
+    ): array
+    {
+        if ($page < 0 || $size < 1 || $size > 100) {
+            throw new InvalidArgumentException('Page must be zero or greater, and size must be between 1 and 100.');
+        }
+
+        $allowedStatuses = array(
+            'PENDING_REGISTRATION',
+            'ACTIVE',
+            'SUSPENDED',
+            'DELETION_PENDING'
+        );
+
+        if ($status !== null && !in_array($status, $allowedStatuses, true)) {
+            throw new InvalidArgumentException('Invalid account status.');
+        }
+        $query = array('page' => $page, 'size' => $size);
+        if ($email !== null && trim($email) !== '') {
+            $query['email'] = trim($email);
+        }
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+        $response = $this->get('/accounts?' . http_build_query(
+                $query,
+                '',
+                '&',
+                PHP_QUERY_RFC3986
+            ));
+        $data = $response['data'] ?? null;
+        if (
+            !is_array($data) ||
+            !isset($data['items']) ||
+            !is_array($data['items'])
+        ) {
+            throw new RuntimeException('The backend returned an invalid account list.');
+        }
+        return $data;
+    }
+
+    /**
+     * Retrieve one account by its UUID.
+     */
+    public function getAccount(string $accountId): array
+    {
+        if (!preg_match(
+            '/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i',
+            $accountId
+        )) {
+            throw new InvalidArgumentException('Invalid account ID.');
+        }
+        $response = $this->get('/accounts/' . rawurlencode($accountId));
+        $data = $response['data'] ?? null;
+        if (
+            !is_array($data) ||
+            !isset($data['id']) ||
+            !is_string($data['id'])
+        ) {
+            throw new RuntimeException('The backend returned invalid account details.');
+        }
+        return $data;
     }
 
 }
