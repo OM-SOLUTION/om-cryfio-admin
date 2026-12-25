@@ -21,6 +21,7 @@ if (!$res) {
 
 require_once __DIR__.'/lib/roles.php';
 require_once __DIR__.'/lib/view.php';
+require_once __DIR__.'/class/omcryfiobackend.class.php';
 
 $langs->loadLangs(array('omcryfioadmin@omcryfioadmin'));
 
@@ -32,8 +33,21 @@ if (omcryfioadmin_role($user) === '') {
 	accessforbidden();
 }
 
+// Connection test: the backend says which key it sees for this user's role.
+$connection = array('key_name' => null, 'scopes' => array(), 'error' => '');
+try {
+	$connection = array_merge($connection, OmCryfioBackend::forUser($user)->whoami());
+} catch (OmCryfioBackendException $exception) {
+	$connection['error'] = $exception->reason;
+}
+
 llxHeader('', $langs->trans('OmCryfioAdminTitle'));
 print load_fiche_titre($langs->trans('OmCryfioAdminTitle'), '', 'generic');
-omcryfioadmin_render('home.html.twig');
+omcryfioadmin_render('home.html.twig', array(
+	'connection' => $connection,
+	'status' => $connection['error'] === ''
+		? dolGetStatus($langs->trans('OmCryfioBackendConnected'), '', '', 'status4', 5)
+		: dolGetStatus($langs->trans('OmCryfioBackendNotConnected'), '', '', 'status8', 5),
+));
 llxFooter();
 $db->close();

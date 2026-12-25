@@ -4,6 +4,20 @@ ModuleOmCryfioAdminDesc=Administration area of the OM-Cryfio platform
 OmCryfioAdminTitle=OM-Cryfio
 OmCryfioHomeText=OM-Cryfio administration. Account management is not available yet.
 
+# Connection to the backend
+OmCryfioBackendTitle=Backend
+OmCryfioBackendConnected=Connected
+OmCryfioBackendNotConnected=Not connected
+OmCryfioBackendProblem=Problem
+OmCryfioBackendKey=Key used
+OmCryfioBackendScopes=What the key allows
+OmCryfioBackendNotConfigured=The backend address or the key of your role is not set. See the README.
+OmCryfioBackendNoRole=Your account has neither the Admin nor the Owner role.
+OmCryfioBackendUnreachable=The backend did not answer in time.
+OmCryfioBackendRefused=The backend refused the key of your role.
+OmCryfioBackendUnexpected=The backend sent a reply this panel does not understand.
+OmCryfioBackendWrongKey=The key set for your role belongs to another role.
+
 # Two-factor authentication
 OmCryfio2faTitle=Two-factor authentication
 OmCryfio2faSetupTitle=Set up two-factor authentication
