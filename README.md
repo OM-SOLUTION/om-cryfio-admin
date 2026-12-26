@@ -217,32 +217,22 @@ $hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UT
 
 Start the backend with the hash of the Owner key in `ADMIN_OWNER_KEY_HASHES` and the hash of the Admin key in `ADMIN_ADMIN_KEY_HASHES`. The backend listens on its default port, 8080.
 
-Then stop the web server of step 6, set the variables in the same terminal and start it again.
+Then put the address and the two keys in your `.env`:
 
-Linux:
-
-```bash
-export OMCRYFIO_BACKEND_URL=http://localhost:8080
-export OMCRYFIO_ADMIN_KEY_OWNER='<owner key>'
-export OMCRYFIO_ADMIN_KEY_ADMIN='<admin key>'
-php -S localhost:8081 -t ../dolibarr/htdocs
+```ini
+OMCRYFIO_BACKEND_URL=http://localhost:8080
+OMCRYFIO_ADMIN_KEY_OWNER=<owner key>
+OMCRYFIO_ADMIN_KEY_ADMIN=<admin key>
 ```
 
-Windows PowerShell:
-
-```powershell
-$env:OMCRYFIO_BACKEND_URL = 'http://localhost:8080'
-$env:OMCRYFIO_ADMIN_KEY_OWNER = '<owner key>'
-$env:OMCRYFIO_ADMIN_KEY_ADMIN = '<admin key>'
-php -S localhost:8081 -t ../dolibarr/htdocs
-```
+The module reads the file on each page load, so there is nothing to restart. Environment variables with the same names win over the file.
 
 The OM-Cryfio home page shows **Connected**, with the key in use and what it allows. If it shows **Not connected**, the line under it gives the reason.
 
 ### Daily use
 
 - If you installed Dolibarr on port 8080 before, set `$dolibarr_main_url_root` to `http://localhost:8081` in `../dolibarr/htdocs/conf/conf.php`.
-- Start the database with the command in step 2, then set the variables of step 9 and start the web server from the same terminal.
+- Start the database with the command in step 2, then the web server with the command in step 6.
 - Code changes in `omcryfioadmin/` apply on the next page load.
 - After changing the module's permissions, menu or tabs, disable and enable the module again.
 - If you lose both your authenticator and your recovery codes, click **Ask for a reset** on the code page, then have an Owner or administrator reset you from your Two-factor tab. If none of them can sign in, this removes two-factor setup for every account in development: `docker compose -f compose.dev.yaml exec postgres psql -U <DOLI_DB_USER> -d <DOLI_DB_NAME> -c "TRUNCATE llx_omcryfioadmin_totp, llx_omcryfioadmin_recovery_code"`.
@@ -258,7 +248,7 @@ Docker Compose reads these from `.env`. Enter the same values in the install wiz
 | `DOLI_DB_USER` | Yes | Database user |
 | `DOLI_DB_PASSWORD` | Yes | Database password |
 
-The module reads these from the environment of the web server (step 9).
+The module reads these from the environment of the web server or, if they are not set there, from `.env` (step 9).
 
 | Variable | Required | Purpose |
 |---|---|---|
@@ -270,7 +260,7 @@ Dolibarr keeps its own settings in `../dolibarr/htdocs/conf/conf.php`, which the
 
 ## Testing
 
-There are no automated tests yet. Check the syntax of every PHP file of the module before opening a pull request.
+Check the syntax of every PHP file of the module before opening a pull request.
 
 Linux:
 
@@ -282,6 +272,12 @@ Windows PowerShell:
 
 ```powershell
 git ls-files '*.php' | ForEach-Object { php -l $_ }
+```
+
+The backend client has a test that runs against a real backend, with the settings of step 9. Use a development backend only.
+
+```bash
+php tests/backend-smoke-test.php
 ```
 
 Then try your change in the browser. To check permissions, sign in as a user who has them and as a user who does not.
@@ -298,6 +294,7 @@ omcryfioadmin/        The Dolibarr module
 ├── templates/        Twig templates
 ├── twofactor/        Two-factor pages
 └── index.php         Home page
+tests/                Tests of the backend client
 docs/roadmap.md       Planned features
 compose.dev.yaml      PostgreSQL for development
 ```

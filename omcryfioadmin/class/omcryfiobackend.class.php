@@ -1,5 +1,9 @@
 <?php
 
+use Dotenv\Dotenv;
+use Dotenv\Exception\InvalidFileException;
+
+require_once __DIR__.'/../vendor/autoload.php';
 require_once __DIR__.'/../lib/roles.php';
 require_once __DIR__.'/omcryfiobackendexception.class.php';
 
@@ -9,8 +13,8 @@ require_once __DIR__.'/omcryfiobackendexception.class.php';
  * The backend enforces what each key may do, so a Dolibarr bug could not give an
  * Admin an Owner's actions.
  *
- * The address and the keys come from environment variables, so no secret sits in
- * the database or in a form.
+ * The address and the keys come from environment variables or, in development,
+ * from the .env file, so no secret sits in the database or in a form.
  */
 class OmCryfioBackend
 {
@@ -22,6 +26,12 @@ class OmCryfioBackend
 		'owner' => 'OMCRYFIO_ADMIN_KEY_OWNER',
 		'admin' => 'OMCRYFIO_ADMIN_KEY_ADMIN',
 	);
+
+	/** States an account can have, as the backend names them. */
+	const ACCOUNT_STATUSES = array('PENDING_REGISTRATION', 'ACTIVE', 'SUSPENDED', 'DELETION_PENDING');
+
+	/** Most accounts the backend returns at once. */
+	const MAX_PAGE_SIZE = 100;
 
 	const API_PATH = '/api/v1/admin';
 	const CONNECT_TIMEOUT = 3;
@@ -62,8 +72,8 @@ class OmCryfioBackend
 			throw new OmCryfioBackendException(OmCryfioBackendException::NO_ROLE);
 		}
 
-		$baseUrl = rtrim((string) getenv(self::ENV_URL), '/');
-		$key = (string) getenv(self::ENV_KEYS[$role]);
+		$baseUrl = rtrim(self::setting(self::ENV_URL), '/');
+		$key = self::setting(self::ENV_KEYS[$role]);
 		$scheme = parse_url($baseUrl, PHP_URL_SCHEME);
 
 		if (!in_array($scheme, array('http', 'https'), true) || $key === '') {
@@ -74,6 +84,29 @@ class OmCryfioBackend
 		}
 
 		return new self($role, $baseUrl, $key, (string) $user->login);
+	}
+
+	/**
+	 * Reads a setting from the environment or, if it is not set there, from the
+	 * .env file at the root of the repository. Production has no such file.
+	 *
+	 * @throws OmCryfioBackendException If the .env file cannot be understood
+	 */
+	private static function setting(string $name): string
+	{
+		$value = getenv($name);
+		if ($value !== false) {
+			return $value;
+		}
+
+		try {
+			$file = Dotenv::createArrayBacked(dirname(__DIR__, 2))->safeLoad();
+		} catch (InvalidFileException $exception) {
+			// Its message is left out because it quotes the line, which may hold a secret.
+			throw new OmCryfioBackendException(OmCryfioBackendException::NOT_CONFIGURED, 'The .env file has a syntax error');
+		}
+
+		return (string) ($file[$name] ?? '');
 	}
 
 	/**
@@ -101,6 +134,61 @@ class OmCryfioBackend
 		$this->keyChecked = true;
 
 		return array('key_name' => $keyName, 'scopes' => array_values($scopes));
+	}
+
+	/**
+	 * Searches accounts, newest first. Pages start at 0.
+	 *
+	 * @param string $email  Part of an email address, or empty for all
+	 * @param string $status One of ACCOUNT_STATUSES, or empty for all
+	 * @return array{items: array[], page: int, size: int, totalItems: int, totalPages: int}
+	 * @throws InvalidArgumentException If a value is not one the backend accepts
+	 * @throws OmCryfioBackendException
+	 */
+	public function listAccounts(string $email = '', string $status = '', int $page = 0, int $size = 20): array
+	{
+		if ($page < 0 || $size < 1 || $size > self::MAX_PAGE_SIZE) {
+			throw new InvalidArgumentException('The page must be 0 or more and the size between 1 and '.self::MAX_PAGE_SIZE);
+		}
+		if ($status !== '' && !in_array($status, self::ACCOUNT_STATUSES, true)) {
+			throw new InvalidArgumentException('Unknown account status');
+		}
+
+		$query = array('page' => $page, 'size' => $size);
+		if (trim($email) !== '') {
+			$query['email'] = trim($email);
+		}
+		if ($status !== '') {
+			$query['status'] = $status;
+		}
+
+		$data = $this->call('GET', '/accounts', $query);
+		if (!is_array($data['items'] ?? null) || !is_int($data['totalItems'] ?? null)) {
+			$this->fail(OmCryfioBackendException::UNEXPECTED, 'the account list has no items or total');
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Reads one account, with the storage it uses and its open sessions.
+	 *
+	 * @throws InvalidArgumentException If the id is not a UUID
+	 * @throws OmCryfioBackendException With NOT_FOUND if there is no such account
+	 */
+	public function getAccount(string $accountId): array
+	{
+		// Also keeps anything else out of the path of the request.
+		if (!preg_match('/\A[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/i', $accountId)) {
+			throw new InvalidArgumentException('The account id is not a UUID');
+		}
+
+		$data = $this->call('GET', '/accounts/'.$accountId);
+		if (!is_string($data['id'] ?? null)) {
+			$this->fail(OmCryfioBackendException::UNEXPECTED, 'the account has no id');
+		}
+
+		return $data;
 	}
 
 	/**
