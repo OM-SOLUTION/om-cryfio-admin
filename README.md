@@ -280,11 +280,16 @@ The backend client has a test that runs against a real backend, with the setting
 php tests/backend-smoke-test.php
 ```
 
-Requests that would change something are tested against a mock instead. Start it in one terminal and run its test in another:
+Requests that would change something are tested against a mock instead. Start the mock in one terminal and run its test in another:
 
 ```bash
 php -S 127.0.0.1:8099 tests/registration-mock.php
 php tests/registration-mock-test.php
+```
+
+```bash
+php -S 127.0.0.1:8100 tests/maintenance-mock.php
+php tests/maintenance-mock-test.php
 ```
 
 Then try your change in the browser. To check permissions, sign in as a user who has them and as a user who does not.

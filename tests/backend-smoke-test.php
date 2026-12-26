@@ -52,6 +52,13 @@ check('admin cannot change the registration mode', backendFailure(
 check('invalid registration mode refused', isInvalidArgument(fn () => $owner->changeRegistrationMode('INVALID')));
 check('invalid invite code refused', isInvalidArgument(fn () => $owner->changeInviteCode('bad!')));
 
+// Maintenance: only read here, since turning it on closes the backend to its users.
+$owner->getMaintenance();
+check('owner can read the maintenance state', true);
+check('admin cannot read the maintenance state', backendFailure(
+	fn () => $admin->getMaintenance()
+) === OmCryfioBackendException::REFUSED);
+
 // Keys: changed only inside this PHP process.
 putenv('OMCRYFIO_ADMIN_KEY_ADMIN='.str_repeat('x', 40));
 check('invalid key refused', backendFailure(

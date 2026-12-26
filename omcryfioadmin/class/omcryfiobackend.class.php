@@ -258,6 +258,43 @@ class OmCryfioBackend
 	}
 
 	/**
+	 * Reads whether maintenance is on, and the message users see. Owners only.
+	 *
+	 * @return array{enabled: bool, message: ?string}
+	 * @throws OmCryfioBackendException
+	 */
+	public function getMaintenance(): array
+	{
+		$data = $this->call('GET', '/maintenance');
+		if (!is_bool($data['enabled'] ?? null)) {
+			$this->fail(OmCryfioBackendException::UNEXPECTED, 'the maintenance state is missing');
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Closes the platform to its users. Owners only.
+	 *
+	 * @param string $message Shown to users, or empty for the backend's own message
+	 * @throws OmCryfioBackendException With REJECTED if the message is too long or has line breaks
+	 */
+	public function enableMaintenance(string $message = ''): void
+	{
+		$this->call('POST', '/maintenance', array(), array('message' => $message));
+	}
+
+	/**
+	 * Opens the platform again. Owners only.
+	 *
+	 * @throws OmCryfioBackendException
+	 */
+	public function disableMaintenance(): void
+	{
+		$this->call('DELETE', '/maintenance');
+	}
+
+	/**
 	 * Calls an endpoint of the admin API and returns the "data" of the reply.
 	 * The key is checked before the first call, so swapped keys can never let an
 	 * Admin do what only an Owner may, whichever page makes the call.
