@@ -15,6 +15,8 @@ OmCryfioBackendNotConfigured=The backend address or the key of your role is not 
 OmCryfioBackendNoRole=Your account has neither the Admin nor the Owner role.
 OmCryfioBackendUnreachable=The backend did not answer in time.
 OmCryfioBackendRefused=The backend refused the key of your role.
+OmCryfioBackendNotFound=The backend did not find what was asked for.
+OmCryfioBackendRejected=The backend did not accept these values.
 OmCryfioBackendUnexpected=The backend sent a reply this panel does not understand.
 OmCryfioBackendWrongKey=The key set for your role belongs to another role.
 

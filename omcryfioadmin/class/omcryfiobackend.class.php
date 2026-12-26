@@ -85,7 +85,7 @@ class OmCryfioBackend
 	 */
 	public function whoami(): array
 	{
-		$data = $this->send('/whoami');
+		$data = $this->send('GET', '/whoami');
 
 		$keyName = $data['keyname'] ?? null;
 		$scopes = $data['scopes'] ?? null;
@@ -104,30 +104,32 @@ class OmCryfioBackend
 	}
 
 	/**
-	 * Calls a GET endpoint of the admin API and returns the "data" of the reply.
-	 * The key is checked before the first call, so swapped keys can never give an
-	 * Admin the Owner's data, whichever page makes the call.
+	 * Calls an endpoint of the admin API and returns the "data" of the reply.
+	 * The key is checked before the first call, so swapped keys can never let an
+	 * Admin do what only an Owner may, whichever page makes the call.
 	 *
-	 * @param string $path  Path under /api/v1/admin, for example /accounts
-	 * @param array  $query Query parameters
+	 * @param string     $method  GET, POST, PUT or DELETE
+	 * @param string     $path    Path under /api/v1/admin, for example /accounts
+	 * @param array      $query   Query parameters
+	 * @param array|null $payload Body, sent as JSON; null for none
 	 * @throws OmCryfioBackendException
 	 */
-	public function get(string $path, array $query = array()): array
+	private function call(string $method, string $path, array $query = array(), ?array $payload = null): array
 	{
 		if (!$this->keyChecked) {
 			$this->whoami();
 		}
 
-		return $this->send($path, $query);
+		return $this->send($method, $path, $query, $payload);
 	}
 
 	/**
 	 * Sends the request without checking the key first. Only whoami(), which is
-	 * that check, and the public methods that have done it may call this.
+	 * that check, and call(), which has done it, may use this.
 	 *
 	 * @throws OmCryfioBackendException
 	 */
-	private function send(string $path, array $query = array()): array
+	private function send(string $method, string $path, array $query = array(), ?array $payload = null): array
 	{
 		$url = $this->baseUrl.self::API_PATH.$path;
 		if ($query) {
@@ -136,8 +138,21 @@ class OmCryfioBackend
 		// Sent to the backend and kept in its audit log, to follow one action across both logs.
 		$requestId = bin2hex(random_bytes(8));
 
+		$headers = array(
+			'Accept: application/json',
+			'X-Admin-Key: '.$this->key,
+			'X-Acting-User: '.$this->actingUser,
+			'X-Request-Id: '.$requestId,
+		);
+
 		$curl = curl_init($url);
+		if ($payload !== null) {
+			$headers[] = 'Content-Type: application/json';
+			// A broken character is replaced, so that it does not make the whole call fail.
+			curl_setopt($curl, CURLOPT_POSTFIELDS, json_encode($payload, JSON_INVALID_UTF8_SUBSTITUTE));
+		}
 		curl_setopt_array($curl, array(
+			CURLOPT_CUSTOMREQUEST => $method,
 			CURLOPT_RETURNTRANSFER => true,
 			CURLOPT_CONNECTTIMEOUT => self::CONNECT_TIMEOUT,
 			CURLOPT_TIMEOUT => self::TIMEOUT,
@@ -146,19 +161,14 @@ class OmCryfioBackend
 			CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
 			// The backend is on a private network, so never through a proxy.
 			CURLOPT_NOPROXY => '*',
-			CURLOPT_HTTPHEADER => array(
-				'Accept: application/json',
-				'X-Admin-Key: '.$this->key,
-				'X-Acting-User: '.$this->actingUser,
-				'X-Request-Id: '.$requestId,
-			),
+			CURLOPT_HTTPHEADER => $headers,
 		));
 		$body = curl_exec($curl);
 		$status = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
 		$curlError = curl_error($curl);
 
 		// Only the path is logged: a query may hold an email address, and the key is never logged.
-		$logLine = 'GET '.self::API_PATH.$path.' request '.$requestId.' -> '.($body === false ? $curlError : $status);
+		$logLine = $method.' '.self::API_PATH.$path.' request '.$requestId.' -> '.($body === false ? $curlError : $status);
 		if ($body === false) {
 			$this->fail(OmCryfioBackendException::UNREACHABLE, $logLine);
 		}
@@ -166,8 +176,17 @@ class OmCryfioBackend
 			$this->fail(OmCryfioBackendException::REFUSED, $logLine);
 		}
 
-		// The reply must follow the backend's envelope: success, a status equal to the HTTP one, data.
 		$reply = json_decode($body, true);
+		// Another server at this address could also answer 404 or 400, but not with the backend's envelope.
+		$isRefusal = is_array($reply) && ($reply['success'] ?? null) === false;
+		if ($status === 404 && $isRefusal) {
+			$this->fail(OmCryfioBackendException::NOT_FOUND, $logLine);
+		}
+		if ($status === 400 && $isRefusal) {
+			$this->fail(OmCryfioBackendException::REJECTED, $logLine, $this->explanation($reply));
+		}
+
+		// The reply must follow the backend's envelope: success, a status equal to the HTTP one, data.
 		$isValid = $status >= 200 && $status < 300
 			&& is_array($reply)
 			&& ($reply['success'] ?? null) === true
@@ -183,14 +202,30 @@ class OmCryfioBackend
 	}
 
 	/**
+	 * What the backend says is wrong with the values sent: the errors of each
+	 * field, or its general message when there are none.
+	 *
+	 * @param array $reply Decoded reply
+	 */
+	private function explanation(array $reply): string
+	{
+		$errors = array_filter((array) ($reply['errors'] ?? array()), 'is_string');
+		if ($errors) {
+			return implode(', ', $errors);
+		}
+
+		return is_string($reply['message'] ?? null) ? $reply['message'] : '';
+	}
+
+	/**
 	 * Logs why a call failed, then stops it.
 	 *
 	 * @throws OmCryfioBackendException
 	 */
-	private function fail(string $reason, string $detail): void
+	private function fail(string $reason, string $detail, string $explanation = ''): void
 	{
 		dol_syslog('OmCryfioBackend failed ('.$reason.'): '.$detail, LOG_WARNING);
 
-		throw new OmCryfioBackendException($reason, $detail);
+		throw new OmCryfioBackendException($reason, $detail, $explanation);
 	}
 }

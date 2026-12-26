@@ -18,6 +18,12 @@ class OmCryfioBackendException extends RuntimeException
 	/** The backend answered 403: wrong key, or the key lacks the permission. */
 	const REFUSED = 'OmCryfioBackendRefused';
 
+	/** What was asked for does not exist, for example an account. */
+	const NOT_FOUND = 'OmCryfioBackendNotFound';
+
+	/** The backend refused the values sent; $explanation says why. */
+	const REJECTED = 'OmCryfioBackendRejected';
+
 	/** The reply is not what the backend's contract says. */
 	const UNEXPECTED = 'OmCryfioBackendUnexpected';
 
@@ -27,9 +33,13 @@ class OmCryfioBackendException extends RuntimeException
 	/** @var string One of the constants above */
 	public $reason;
 
-	public function __construct(string $reason, string $detail = '')
+	/** @var string The backend's own words, in English and to be escaped; empty except for REJECTED */
+	public $explanation;
+
+	public function __construct(string $reason, string $detail = '', string $explanation = '')
 	{
 		parent::__construct($detail !== '' ? $detail : $reason);
 		$this->reason = $reason;
+		$this->explanation = $explanation;
 	}
 }
