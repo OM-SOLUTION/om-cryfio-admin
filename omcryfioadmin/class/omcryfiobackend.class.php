@@ -30,6 +30,9 @@ class OmCryfioBackend
 	/** States an account can have, as the backend names them. */
 	const ACCOUNT_STATUSES = array('PENDING_REGISTRATION', 'ACTIVE', 'SUSPENDED', 'DELETION_PENDING');
 
+	/** Who may create an account, as the backend names it. */
+	const REGISTRATION_MODES = array('OPEN', 'INVITE_ONLY', 'CLOSED');
+
 	/** Most accounts the backend returns at once. */
 	const MAX_PAGE_SIZE = 100;
 
@@ -186,6 +189,69 @@ class OmCryfioBackend
 		$data = $this->call('GET', '/accounts/'.$accountId);
 		if (!is_string($data['id'] ?? null)) {
 			$this->fail(OmCryfioBackendException::UNEXPECTED, 'the account has no id');
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Reads who may create an account, and the invite code. Owners only.
+	 *
+	 * @return array{mode: string, inviteCode: ?string, updatedAt: string}
+	 * @throws OmCryfioBackendException
+	 */
+	public function getRegistration(): array
+	{
+		return $this->registration($this->call('GET', '/registration'));
+	}
+
+	/**
+	 * Changes who may create an account. Owners only. The backend generates an
+	 * invite code when the mode becomes INVITE_ONLY and there is none yet.
+	 *
+	 * @param string $mode One of REGISTRATION_MODES
+	 * @return array The new settings, as getRegistration() returns them
+	 * @throws InvalidArgumentException If the mode is unknown
+	 * @throws OmCryfioBackendException
+	 */
+	public function changeRegistrationMode(string $mode): array
+	{
+		if (!in_array($mode, self::REGISTRATION_MODES, true)) {
+			throw new InvalidArgumentException('Unknown registration mode');
+		}
+
+		return $this->registration($this->call('PUT', '/registration/mode', array(), array('mode' => $mode)));
+	}
+
+	/**
+	 * Replaces the invite code. Owners only.
+	 *
+	 * @param string $code New code, or empty to let the backend generate one
+	 * @return array The new settings, as getRegistration() returns them
+	 * @throws InvalidArgumentException If the code does not have the right form
+	 * @throws OmCryfioBackendException
+	 */
+	public function changeInviteCode(string $code = ''): array
+	{
+		$code = trim($code);
+		if ($code !== '' && !preg_match('/\A[A-Za-z0-9_-]{6,64}\z/', $code)) {
+			throw new InvalidArgumentException('An invite code is 6 to 64 letters, numbers, - or _');
+		}
+
+		$payload = array('inviteCode' => $code !== '' ? $code : null);
+
+		return $this->registration($this->call('PUT', '/registration/invite-code', array(), $payload));
+	}
+
+	/**
+	 * Checks the registration settings received.
+	 *
+	 * @throws OmCryfioBackendException
+	 */
+	private function registration(array $data): array
+	{
+		if (!in_array($data['mode'] ?? null, self::REGISTRATION_MODES, true)) {
+			$this->fail(OmCryfioBackendException::UNEXPECTED, 'the registration settings have no known mode');
 		}
 
 		return $data;

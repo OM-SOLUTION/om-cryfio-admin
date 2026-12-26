@@ -34,6 +34,24 @@ check('unknown account', backendFailure(
 ) === OmCryfioBackendException::NOT_FOUND);
 check('invalid account id refused', isInvalidArgument(fn () => $admin->getAccount('not-a-uuid')));
 
+// Registration: the current values are sent back, so nothing changes except the audit log.
+$settings = $owner->getRegistration();
+check('owner can read the registration settings', true);
+check('owner can send the registration mode', $owner->changeRegistrationMode($settings['mode'])['mode'] === $settings['mode']);
+if (!empty($settings['inviteCode'])) {
+	check('owner can send the invite code', $owner->changeInviteCode($settings['inviteCode'])['inviteCode'] === $settings['inviteCode']);
+} else {
+	echo 'SKIP: invite code (none set)'.PHP_EOL;
+}
+check('admin cannot read the registration settings', backendFailure(
+	fn () => $admin->getRegistration()
+) === OmCryfioBackendException::REFUSED);
+check('admin cannot change the registration mode', backendFailure(
+	fn () => $admin->changeRegistrationMode($settings['mode'])
+) === OmCryfioBackendException::REFUSED);
+check('invalid registration mode refused', isInvalidArgument(fn () => $owner->changeRegistrationMode('INVALID')));
+check('invalid invite code refused', isInvalidArgument(fn () => $owner->changeInviteCode('bad!')));
+
 // Keys: changed only inside this PHP process.
 putenv('OMCRYFIO_ADMIN_KEY_ADMIN='.str_repeat('x', 40));
 check('invalid key refused', backendFailure(
