@@ -39,6 +39,9 @@ class OmCryfioBackend
 	/** @var string Login of the user who clicked, kept by the backend in its audit log */
 	private $actingUser;
 
+	/** @var bool True once the backend has confirmed that the key is the role's */
+	private $keyChecked = false;
+
 	private function __construct(string $role, string $baseUrl, string $key, string $actingUser)
 	{
 		$this->role = $role;
@@ -82,7 +85,7 @@ class OmCryfioBackend
 	 */
 	public function whoami(): array
 	{
-		$data = $this->get('/whoami');
+		$data = $this->send('/whoami');
 
 		$keyName = $data['keyname'] ?? null;
 		$scopes = $data['scopes'] ?? null;
@@ -95,17 +98,36 @@ class OmCryfioBackend
 			$this->fail(OmCryfioBackendException::WRONG_KEY, 'the '.$this->role.' role reached the key "'.$keyName.'"');
 		}
 
+		$this->keyChecked = true;
+
 		return array('key_name' => $keyName, 'scopes' => array_values($scopes));
 	}
 
 	/**
 	 * Calls a GET endpoint of the admin API and returns the "data" of the reply.
+	 * The key is checked before the first call, so swapped keys can never give an
+	 * Admin the Owner's data, whichever page makes the call.
 	 *
 	 * @param string $path  Path under /api/v1/admin, for example /accounts
 	 * @param array  $query Query parameters
 	 * @throws OmCryfioBackendException
 	 */
 	public function get(string $path, array $query = array()): array
+	{
+		if (!$this->keyChecked) {
+			$this->whoami();
+		}
+
+		return $this->send($path, $query);
+	}
+
+	/**
+	 * Sends the request without checking the key first. Only whoami(), which is
+	 * that check, and the public methods that have done it may call this.
+	 *
+	 * @throws OmCryfioBackendException
+	 */
+	private function send(string $path, array $query = array()): array
 	{
 		$url = $this->baseUrl.self::API_PATH.$path;
 		if ($query) {
