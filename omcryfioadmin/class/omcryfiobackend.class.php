@@ -121,6 +121,71 @@ class OmCryfioBackend
     }
 
     /**
+     * Search accounts. Pages are zero-based.
+     */
+    public function listAccounts(
+        ?string $email = null,
+        ?string $status = null,
+        int     $page = 0,
+        int     $size = 20
+    ): array
+    {
+        if ($page < 0 || $size < 1 || $size > 100) {
+            throw new InvalidArgumentException('Invalid page or page size.');
+        }
+
+        $allowedStatuses = array(
+            'PENDING_REGISTRATION',
+            'ACTIVE',
+            'SUSPENDED',
+            'DELETION_PENDING',
+        );
+
+        if ($status !== null && !in_array($status, $allowedStatuses, true)) {
+            throw new InvalidArgumentException('Invalid account status.');
+        }
+
+        $query = array('page' => $page, 'size' => $size);
+
+        if ($email !== null && trim($email) !== '') {
+            $query['email'] = trim($email);
+        }
+
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+
+        $data = $this->get('/accounts', $query);
+
+        if (!isset($data['items']) || !is_array($data['items'])) {
+            throw new RuntimeException('The backend returned an invalid account list.');
+        }
+
+        return $data;
+    }
+
+    /**
+     * Retrieve one account by its UUID.
+     */
+    public function getAccount(string $accountId): array
+    {
+        if (!preg_match(
+            '/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i',
+            $accountId
+        )) {
+            throw new InvalidArgumentException('Invalid account ID.');
+        }
+
+        $data = $this->get('/accounts/' . rawurlencode($accountId));
+
+        if (!isset($data['id']) || !is_string($data['id'])) {
+            throw new RuntimeException('The backend returned invalid account details.');
+        }
+
+        return $data;
+    }
+
+    /**
      * Calls a GET endpoint of the admin API and returns the "data" of the reply.
      * The key is checked before the first call, so swapped keys can never give an
      * Admin the Owner's data, whichever page makes the call.
@@ -139,12 +204,33 @@ class OmCryfioBackend
     }
 
     /**
+     * Send a state-changing request after checking the user's role key.
+     */
+    private function write(string $method, string $path, ?array $payload = null): array
+    {
+        if (!in_array($method, array('PUT', 'POST', 'DELETE'), true)) {
+            throw new InvalidArgumentException('Unsupported HTTP method.');
+        }
+
+        if (!$this->keyChecked) {
+            $this->whoami();
+        }
+
+        return $this->send($path, array(), $method, $payload);
+    }
+
+    /**
      * Sends the request without checking the key first. Only whoami(), which is
      * that check, and the public methods that have done it may call this.
      *
      * @throws OmCryfioBackendException
      */
-    private function send(string $path, array $query = array()): array
+    private function send(
+        string $path,
+        array  $query = array(),
+        string $method = 'GET',
+        ?array $payload = null
+    ): array
     {
         $url = $this->baseUrl . $path;
         if ($query) {
@@ -153,6 +239,22 @@ class OmCryfioBackend
         // Sent to the backend and kept in its audit log, to follow one action across both logs.
         $requestId = bin2hex(random_bytes(8));
         $retryAfter = null;
+        $jsonPayload = null;
+
+        if ($payload !== null) {
+            try {
+                $jsonPayload = json_encode(
+                    $payload,
+                    JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE
+                );
+            } catch (JsonException $exception) {
+                throw new InvalidArgumentException(
+                    'The request body cannot be encoded as JSON.',
+                    0,
+                    $exception
+                );
+            }
+        }
         $curl = curl_init($url);
         curl_setopt_array($curl, array(
             CURLOPT_RETURNTRANSFER => true,
@@ -165,6 +267,7 @@ class OmCryfioBackend
             CURLOPT_NOPROXY => '*',
             CURLOPT_HTTPHEADER => array(
                 'Accept: application/json',
+                'Content-Type: application/json',
                 'X-Admin-Key: ' . $this->key,
                 'X-Acting-User: ' . $this->actingUser,
                 'X-Request-Id: ' . $requestId,
@@ -179,12 +282,19 @@ class OmCryfioBackend
                 return strlen($header);
             },
         ));
+        if ($method !== 'GET') {
+            curl_setopt($curl, CURLOPT_CUSTOMREQUEST, $method);
+        }
+
+        if ($jsonPayload !== null) {
+            curl_setopt($curl, CURLOPT_POSTFIELDS, $jsonPayload);
+        }
         $body = curl_exec($curl);
         $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         $curlError = curl_error($curl);
 
         // Only the path is logged: a query may hold an email address, and the key is never logged.
-        $logLine = 'GET ' . self::API_PATH . $path . ' request ' . $requestId . ' -> ' . ($body === false ? $curlError : $status);
+        $logLine = $method . ' ' . self::API_PATH . ' request ' . $requestId . ' -> ' . ($body === false ? $curlError : $status);
         if ($body === false) {
             $this->fail(OmCryfioBackendException::UNREACHABLE, $logLine);
         }
@@ -197,7 +307,7 @@ class OmCryfioBackend
             );
         }
         if ($status === 403) {
-            $this->fail(OmCryfioBackendException::REFUSED, $logLine,$status);
+            $this->fail(OmCryfioBackendException::REFUSED, $logLine, $status);
         }
 
         // The reply must follow the backend's envelope: success, a status equal to the HTTP one, data.
@@ -208,7 +318,7 @@ class OmCryfioBackend
             && ($reply['status'] ?? null) === $status
             && is_array($reply['data'] ?? array());
         if (!$isValid) {
-            $this->fail(OmCryfioBackendException::UNEXPECTED, $logLine,$status);
+            $this->fail(OmCryfioBackendException::UNEXPECTED, $logLine, $status);
         }
 
         dol_syslog('OmCryfioBackend ' . $logLine, LOG_DEBUG);
