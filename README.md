@@ -18,9 +18,10 @@ This is the base setup:
 - **Home page** under its own OM-Cryfio menu
 - **Owner and Admin roles** that control who can open it. An Owner can do everything an Admin can.
 - **Two-factor authentication** with an authenticator app for every account, with recovery codes and a reset on the user's request
+- **Backend connection** with one secret key per role, and its state on the home page
 - **Twig templates** for the module's pages
 
-The connection to the backend and account management are not available yet. See the [roadmap](docs/roadmap.md).
+Account management is not available yet. See the [roadmap](docs/roadmap.md).
 
 ## Security model
 
@@ -35,7 +36,7 @@ The panel is for administration only. It is designed around what an administrato
 | Administrator accounts | Stored by Dolibarr in its own database. |
 | Sign-in to the panel | A password and a code from an authenticator app. |
 
-Today the panel does not connect to the backend, so it holds no data about OM-Cryfio users at all.
+Today the panel only asks the backend whether its key works, so it holds no data about OM-Cryfio users at all.
 
 ## Architecture
 
@@ -48,7 +49,7 @@ flowchart LR
 
     Admin --> Panel
     Panel --> PG
-    Panel -.->|planned| API
+    Panel -->|one key per role| API
 ```
 
 The panel has its own database, separate from the backend's. A page of the module works like this:
@@ -146,13 +147,15 @@ New-Item ../dolibarr/htdocs/conf/conf.php
 
 **6. Start the web server and keep it running**
 
+Dolibarr uses port 8081, because the backend uses 8080.
+
 ```bash
-php -S localhost:8080 -t ../dolibarr/htdocs
+php -S localhost:8081 -t ../dolibarr/htdocs
 ```
 
 **7. Install Dolibarr**
 
-Open <http://localhost:8080/install/> and follow the wizard. On the configuration page:
+Open <http://localhost:8081/install/> and follow the wizard. On the configuration page:
 
 - On Windows, replace every `\` with `/` in both directory fields. With backslashes the installation can fail.
 - Make sure the documents directory ends in `dolibarr/documents`, not `dolibarr/htdocs`.
@@ -175,7 +178,7 @@ New-Item ../dolibarr/documents/install.lock
 
 **8. Enable the module**
 
-Sign in at <http://localhost:8080>, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**. Its home page is under the **OM-Cryfio** menu.
+Sign in at <http://localhost:8081>, go to **Home > Setup > Modules/Applications** and enable **OM-Cryfio Administration**. Its home page is under the **OM-Cryfio** menu.
 
 Roles are granted on a user's **Permissions** tab: **Admin** or **Owner**. A Dolibarr administrator has full control of the installation, so only Owners should be one. Only Owners should have Dolibarr's permission to create or modify users too: anyone who has it can give themselves Owner.
 
@@ -189,8 +192,46 @@ Each user's page (your name at the top right) has a **Two-factor** tab. On your 
 > - **API / Web services (SOAP server)**
 > - **DAV** (the WebDAV server)
 
+**9. Connect the panel to the backend**
+
+The panel needs the backend's address and one secret key per role. Create one key for Owner and one for Admin, and the SHA-256 hash of each. The panel uses the key, and the backend stores only the hash.
+
+Linux:
+
+```bash
+key=$(openssl rand -hex 32)
+echo "key:  $key"
+echo "hash: $(printf %s "$key" | sha256sum | cut -d ' ' -f 1)"
+```
+
+Windows PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$key = ($bytes | ForEach-Object { $_.ToString('x2') }) -join ''
+$hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($key))
+"key:  $key"
+"hash: $(($hash | ForEach-Object { $_.ToString('x2') }) -join '')"
+```
+
+Start the backend with the hash of the Owner key in `ADMIN_OWNER_KEY_HASHES` and the hash of the Admin key in `ADMIN_ADMIN_KEY_HASHES`. The backend listens on its default port, 8080.
+
+Put the address and the two keys in `.env`:
+
+```ini
+OMCRYFIO_BACKEND_URL=http://localhost:8080/api/v1/admin
+OMCRYFIO_ADMIN_KEY_OWNER=<owner key>
+OMCRYFIO_ADMIN_KEY_ADMIN=<admin key>
+```
+
+If the same name is also set as an environment variable of the web server, that value is used instead.
+
+The OM-Cryfio home page shows **Connected**, with the key in use and what it allows. If it shows **Not connected**, the line under it gives the reason.
+
 ### Daily use
 
+- If you installed Dolibarr on port 8080 before, set `$dolibarr_main_url_root` to `http://localhost:8081` in `../dolibarr/htdocs/conf/conf.php`.
 - Start the database with the command in step 2, then the web server with the command in step 6.
 - Code changes in `omcryfioadmin/` apply on the next page load.
 - After changing the module's permissions, menu or tabs, disable and enable the module again.
@@ -207,11 +248,19 @@ Docker Compose reads these from `.env`. Enter the same values in the install wiz
 | `DOLI_DB_USER` | Yes | Database user |
 | `DOLI_DB_PASSWORD` | Yes | Database password |
 
+The module reads these from `.env` or from the environment of the web server (step 9).
+
+| Variable | Required | Purpose |
+|---|---|---|
+| `OMCRYFIO_BACKEND_URL` | Yes | Address of the backend's admin API, for example `http://localhost:8080/api/v1/admin` |
+| `OMCRYFIO_ADMIN_KEY_OWNER` | For Owners | Secret key of the Owner role |
+| `OMCRYFIO_ADMIN_KEY_ADMIN` | For Admins | Secret key of the Admin role |
+
 Dolibarr keeps its own settings in `../dolibarr/htdocs/conf/conf.php`, which the wizard fills in.
 
 ## Testing
 
-There are no automated tests yet. Check the syntax of every PHP file of the module before opening a pull request.
+Check the syntax of every PHP file of the module before opening a pull request.
 
 Linux:
 
@@ -225,13 +274,27 @@ Windows PowerShell:
 git ls-files '*.php' | ForEach-Object { php -l $_ }
 ```
 
+The backend client has a test that runs against a real backend, with the settings of step 9. It sends the current registration settings back unchanged. Use a development backend only.
+
+```bash
+php tests/api-client-smoke.php
+```
+
+Other cases are tested against a mock. Start the mock in one terminal and run its test in another:
+
+| Mock | Test |
+|---|---|
+| `php -S 127.0.0.1:8099 tests/registration-mock.php` | `php tests/registration-mock-test.php` |
+| `php -S 127.0.0.1:8100 tests/maintenance-mock.php` | `php tests/maintenance-mock-test.php` |
+| `php -S 127.0.0.1:8100 tests/backend-rate-limit-mock.php` | `php tests/backend-rate-limit-test.php` |
+
 Then try your change in the browser. To check permissions, sign in as a user who has them and as a user who does not.
 
 ## Project structure
 
 ```text
 omcryfioadmin/        The Dolibarr module
-├── class/            Two-factor rules and Dolibarr hooks
+├── class/            Two-factor rules, backend client and Dolibarr hooks
 ├── core/modules/     Module descriptor: version, permissions, menu and tabs
 ├── langs/            Translations
 ├── lib/              Shared functions, such as template rendering
@@ -240,6 +303,7 @@ omcryfioadmin/        The Dolibarr module
 ├── twofactor/        Two-factor pages
 └── index.php         Home page
 docs/roadmap.md       Planned features
+tests/                Tests of the backend client
 compose.dev.yaml      PostgreSQL for development
 ```
 
@@ -258,4 +322,4 @@ Keep in mind:
 - **A page holds the logic and a template holds the markup.** Twig escapes values by default; do not turn that off for data that comes from a user.
 - **Follow Dolibarr's own look** and use its functions before writing new ones.
 - **Administrators never see** file contents, keys, filenames, folder structures or sharing relationships.
-- **Secrets** stay in `.env` files, which Git ignores.
+- **Secrets** stay in environment variables or in `.env` files, which Git ignores.
