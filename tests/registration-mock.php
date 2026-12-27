@@ -3,6 +3,15 @@
 
 header('Content-Type: application/json');
 
+// The client checks its key before the first call.
+if ($_SERVER['REQUEST_URI'] === '/api/v1/admin/whoami') {
+    echo json_encode(array(
+        'success' => true,
+        'data' => array('keyname' => 'owner', 'scopes' => array()),
+    ));
+    return;
+}
+
 $body = json_decode(file_get_contents('php://input'), true);
 
 if (

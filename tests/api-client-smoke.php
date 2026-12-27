@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../omcryfioadmin/class/omcryfioapiclient.php';
+require_once __DIR__ . '/bootstrap.php';
 
 function checkWhoami(string $role): void
 {
@@ -131,8 +131,28 @@ try {
     } catch (InvalidArgumentException $exception) {
         echo "PASS: invalid account ID rejected", PHP_EOL;
     }
-    // This changes the key only inside this PHP process.
-    putenv('OMCRYFIO_API_ADMIN_KEY=' . str_repeat('x', 40));
+    // From here the keys are changed, only inside this PHP process.
+    $localConfig = Dotenv\Dotenv::createArrayBacked(dirname(__DIR__))->safeLoad();
+    $ownerKey = getenv('OMCRYFIO_ADMIN_KEY_OWNER') ?: ($localConfig['OMCRYFIO_ADMIN_KEY_OWNER'] ?? '');
+    $adminKey = getenv('OMCRYFIO_ADMIN_KEY_ADMIN') ?: ($localConfig['OMCRYFIO_ADMIN_KEY_ADMIN'] ?? '');
+    putenv('OMCRYFIO_ADMIN_KEY_OWNER=' . $adminKey);
+    putenv('OMCRYFIO_ADMIN_KEY_ADMIN=' . $ownerKey);
+
+    foreach (array('admin', 'owner') as $role) {
+        try {
+            // Not whoami(): any other call must be stopped by the key check too.
+            (new omcryfioapiclient($role, 'erp-test'))->listAccounts();
+            throw new LogicException("Swapped keys were accepted for $role.");
+        } catch (OmCryfioBackendException $exception) {
+            if ($exception->reason !== OmCryfioBackendException::WRONG_KEY) {
+                throw $exception;
+            }
+
+            echo "PASS: swapped keys stopped for $role", PHP_EOL;
+        }
+    }
+
+    putenv('OMCRYFIO_ADMIN_KEY_ADMIN=' . str_repeat('x', 40));
 
     try {
         $client = new omcryfioapiclient('admin', 'erp-test');

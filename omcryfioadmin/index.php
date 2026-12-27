@@ -21,7 +21,7 @@ if (!$res) {
 
 require_once __DIR__.'/lib/roles.php';
 require_once __DIR__.'/lib/view.php';
-require_once __DIR__.'/class/omcryfiobackend.class.php';
+require_once __DIR__.'/class/omcryfioapiclient.php';
 
 $langs->loadLangs(array('omcryfioadmin@omcryfioadmin'));
 
@@ -36,7 +36,10 @@ if (omcryfioadmin_role($user) === '') {
 // Connection test: the backend says which key it sees for this user's role.
 $connection = array('key_name' => null, 'scopes' => array(), 'error' => '');
 try {
-	$connection = array_merge($connection, OmCryfioBackend::forUser($user)->whoami());
+	$client = new omcryfioapiclient(omcryfioadmin_role($user), $user->login);
+	$identity = $client->whoami();
+	$connection['key_name'] = $identity['keyname'];
+	$connection['scopes'] = $identity['scopes'];
 } catch (OmCryfioBackendException $exception) {
 	$connection['error'] = $exception->reason;
 }

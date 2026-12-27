@@ -1,9 +1,9 @@
 <?php
 
-require_once __DIR__.'/../omcryfioadmin/class/omcryfioapiclient.php';
+require_once __DIR__.'/bootstrap.php';
 
-putenv('OMCRYFIO_API_BASE_URL=http://127.0.0.1:8100/api/v1/admin');
-putenv('OMCRYFIO_API_OWNER_KEY='.str_repeat('x', 40));
+putenv('OMCRYFIO_BACKEND_URL=http://127.0.0.1:8100/api/v1/admin');
+putenv('OMCRYFIO_ADMIN_KEY_OWNER='.str_repeat('x', 40));
 
 try {
     $client = new omcryfioapiclient('owner', 'erp-test');

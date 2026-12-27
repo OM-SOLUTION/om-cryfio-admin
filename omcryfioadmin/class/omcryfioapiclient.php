@@ -1,30 +1,47 @@
 <?php
 require_once __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/omcryfiobackendexception.class.php';
 
+/**
+ * Client of the backend's admin API. The backend trusts one secret key per role.
+ * Callers must check the signed-in user's permission before choosing a role.
+ *
+ * Every failed call throws an OmCryfioBackendException, whose reason is the
+ * language key of the message to show.
+ */
 class omcryfioapiclient
 {
+    private string $role;
     private string $baseUrl;
     private string $apiKey;
     private string $actingUser;
+
+    /** True once the backend has confirmed that the key is the role's. */
+    private bool $keyChecked = false;
 
     public function __construct(string $role, string $actingUser)
     {
         if (!in_array($role, array('admin', 'owner'), true)) {
             throw new InvalidArgumentException('An authorized role is required.');
         }
-        $localConfig = Dotenv\Dotenv::createArrayBacked(dirname(__DIR__, 2))->safeLoad();
-        $baseUrl = getenv('OMCRYFIO_API_BASE_URL');
-        if ($baseUrl === false) {
-            $baseUrl = $localConfig['OMCRYFIO_API_BASE_URL'] ?? false;
+        try {
+            $localConfig = Dotenv\Dotenv::createArrayBacked(dirname(__DIR__, 2))->safeLoad();
+        } catch (Dotenv\Exception\InvalidFileException $exception) {
+            // The original message may quote a line of the file, and so a key.
+            $this->fail(OmCryfioBackendException::NOT_CONFIGURED, 'The local .env file is invalid.');
         }
-        $keyName = $role === 'owner' ? 'OMCRYFIO_API_OWNER_KEY' : 'OMCRYFIO_API_ADMIN_KEY';
+        $baseUrl = getenv('OMCRYFIO_BACKEND_URL');
+        if ($baseUrl === false) {
+            $baseUrl = $localConfig['OMCRYFIO_BACKEND_URL'] ?? false;
+        }
+        $keyName = $role === 'owner' ? 'OMCRYFIO_ADMIN_KEY_OWNER' : 'OMCRYFIO_ADMIN_KEY_ADMIN';
         $apiKey = getenv($keyName);
         if ($apiKey === false) {
             $apiKey = $localConfig[$keyName] ?? false;
         }
 
         if ($baseUrl === false || $baseUrl === '') {
-            throw new RuntimeException('The backend API URL is not configured.');
+            $this->fail(OmCryfioBackendException::NOT_CONFIGURED, 'The backend API URL is not configured.');
         }
         $parts = parse_url($baseUrl);
         if (
@@ -36,7 +53,7 @@ class omcryfioapiclient
             isset($parts['query']) ||
             isset($parts['fragment'])
         ) {
-            throw new RuntimeException('The backend API URL is invalid.');
+            $this->fail(OmCryfioBackendException::NOT_CONFIGURED, 'The backend API URL is invalid.');
         }
 
         if (
@@ -45,7 +62,7 @@ class omcryfioapiclient
             strlen($apiKey) > 256 ||
             preg_match('/[\x00-\x1F\x7F]/', $apiKey)
         ) {
-            throw new RuntimeException('The backend API key is missing or invalid.');
+            $this->fail(OmCryfioBackendException::NOT_CONFIGURED, 'The backend API key is missing or invalid.');
         }
 
         $actingUser = trim($actingUser);
@@ -56,13 +73,15 @@ class omcryfioapiclient
         ) {
             throw new InvalidArgumentException('The acting user identifier is invalid.');
         }
+        $this->role = $role;
         $this->baseUrl = rtrim($baseUrl, '/');
         $this->apiKey = $apiKey;
         $this->actingUser = $actingUser;
     }
 
     /**
-     * Identifies the configured key and its backend scopes.
+     * Identifies the configured key and its backend scopes, and checks that the
+     * key is the one of the role.
      *
      * @return array{keyname: string, scopes: array, actingUser?: ?string}
      */
@@ -76,8 +95,13 @@ class omcryfioapiclient
             !is_string($data['keyname']) ||
             !is_array($data['scopes'])
         ) {
-            throw new RuntimeException('The backend returned an invalid whoami response.');
+            $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned an invalid whoami response.');
         }
+        // Catches the two keys set the wrong way round, which would give an Admin the Owner's access.
+        if ($data['keyname'] !== $this->role) {
+            $this->fail(OmCryfioBackendException::WRONG_KEY, 'The key of the ' . $this->role . ' role belongs to another role.');
+        }
+        $this->keyChecked = true;
         return $data;
     }
 
@@ -126,7 +150,7 @@ class omcryfioapiclient
             !isset($data['items']) ||
             !is_array($data['items'])
         ) {
-            throw new RuntimeException('The backend returned an invalid account list.');
+            $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned an invalid account list.');
         }
         return $data;
     }
@@ -149,7 +173,7 @@ class omcryfioapiclient
             !isset($data['id']) ||
             !is_string($data['id'])
         ) {
-            throw new RuntimeException('The backend returned invalid account details.');
+            $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned invalid account details.');
         }
         return $data;
     }
@@ -168,7 +192,7 @@ class omcryfioapiclient
             !isset($data['mode']) ||
             !is_string($data['mode'])
         ) {
-            throw new RuntimeException('The backend returned invalid registration settings.');
+            $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned invalid registration settings.');
         }
         return $data;
     }
@@ -221,7 +245,7 @@ class omcryfioapiclient
             !isset($data['enabled']) ||
             !is_bool($data['enabled'])
         ) {
-            throw new RuntimeException('The backend returned an invalid maintenance state.');
+            $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned an invalid maintenance state.');
         }
         return $data;
     }
@@ -258,6 +282,10 @@ class omcryfioapiclient
         ?array $payload = null
     ): array
     {
+        // The key is checked before the first call, whichever page makes it.
+        if (!$this->keyChecked && $path !== '/whoami') {
+            $this->whoami();
+        }
         if (!function_exists('curl_init')) {
             throw new RuntimeException('The PHP cURL extension is required.');
         }
@@ -267,6 +295,7 @@ class omcryfioapiclient
         }
         $body = '';
         $maxReponseBytes = 1024 * 1024;
+        $retryAfter = null;
         curl_setopt_array($handle, array(
             CURLOPT_HTTPHEADER => array(
                 'Accept: application/json',
@@ -278,6 +307,15 @@ class omcryfioapiclient
             CURLOPT_CONNECTTIMEOUT => 3,
             CURLOPT_TIMEOUT => 10,
             CURLOPT_FOLLOWLOCATION => false,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTP | CURLPROTO_HTTPS,
+            // The backend is on a private network, so the key never goes through a proxy.
+            CURLOPT_NOPROXY => '*',
+            CURLOPT_HEADERFUNCTION => static function ($handle, string $header) use (&$retryAfter): int {
+                if (stripos($header, 'Retry-After:') === 0) {
+                    $retryAfter = substr(trim(substr($header, strlen('Retry-After:'))), 0, 128);
+                }
+                return strlen($header);
+            },
             CURLOPT_WRITEFUNCTION =>
                 static function ($handle, string $chunk) use (&$body, $maxReponseBytes): int {
                     if (strlen($body) + strlen($chunk) > $maxReponseBytes) {
@@ -314,18 +352,23 @@ class omcryfioapiclient
             curl_close($handle);
         }
         if ($success === false) {
-            throw new RuntimeException('The backend request failed or timed out.');
+            $this->fail(OmCryfioBackendException::UNREACHABLE, 'The backend request failed or timed out.');
         }
         if ($status < 200 || $status > 299) {
-            throw new RuntimeException('The backend returned HTTP ' . $status . '.');
+            $reason = match ($status) {
+                403 => OmCryfioBackendException::REFUSED,
+                429 => OmCryfioBackendException::RATE_LIMITED,
+                default => OmCryfioBackendException::UNEXPECTED,
+            };
+            $this->fail($reason, 'The backend returned HTTP ' . $status . '.', $status, $retryAfter);
         }
         try {
             $respone = json_decode($body, true, 512, JSON_THROW_ON_ERROR);
         } catch (JsonException $exception) {
-            throw new RuntimeException('The backend returned invalid JSON.', 0, $exception);
+            $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned invalid JSON.');
         }
         if (!is_array($respone) || ($respone['success'] ?? null) !== true) {
-            throw new RuntimeException('The backend returned an invalid success response.');
+            $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned an invalid success response.');
         }
         return $respone;
     }
@@ -341,8 +384,20 @@ class omcryfioapiclient
             !isset($data['mode']) ||
             !is_string($data['mode'])
         ) {
-            throw new RuntimeException('The backend returned invalid registration settings.');
+            $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned invalid registration settings.');
         }
         return $data;
+    }
+
+    /**
+     * Logs why a call failed, then stops it. The key is never part of the detail.
+     *
+     * @throws OmCryfioBackendException
+     */
+    private function fail(string $reason, string $detail, ?int $httpStatus = null, ?string $retryAfter = null): never
+    {
+        dol_syslog('omcryfioapiclient failed (' . $reason . '): ' . $detail, LOG_WARNING);
+
+        throw new OmCryfioBackendException($reason, $detail, $httpStatus, $retryAfter);
     }
 }

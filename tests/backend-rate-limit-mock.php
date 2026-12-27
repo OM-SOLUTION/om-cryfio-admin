@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_URI'] === '/api/v1/admin/whoami') {
     return;
 }
 
-if ($_SERVER['REQUEST_URI'] === '/api/v1/admin/accounts') {
+if (str_starts_with($_SERVER['REQUEST_URI'], '/api/v1/admin/accounts')) {
     http_response_code(429);
     header('Retry-After: 60');
     echo json_encode(array('success' => false));
