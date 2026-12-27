@@ -21,9 +21,75 @@ function checkWhoami(string $role): void
 try {
     checkWhoami('admin');
     checkWhoami('owner');
+
+
     $admin = new omcryfioapiclient('admin', 'erp-test');
     $owner = new omcryfioapiclient('owner', 'erp-test');
 
+    $settings = $owner->getRegistrationSettings();
+
+    if (!in_array($settings['mode'], array('OPEN', 'INVITE_ONLY', 'CLOSED'), true)) {
+        throw new RuntimeException('Unexpected registration mode.');
+    }
+
+    echo "PASS: owner can read registration settings", PHP_EOL;
+    $currentCode = $settings['inviteCode'] ?? null;
+
+    if ($currentCode !== null && $currentCode !== '') {
+        $updated = $owner->changeInviteCode($currentCode);
+
+        if (($updated['inviteCode'] ?? null) !== $currentCode) {
+            throw new RuntimeException('The invite code response did not match.');
+        }
+
+        echo "PASS: owner can update the invite code", PHP_EOL;
+    } else {
+        echo "SKIP: invite code update (no existing code)", PHP_EOL;
+    }
+
+    try {
+        $admin->getRegistrationSettings();
+        throw new LogicException('Admin could read registration settings.');
+    } catch (RuntimeException $exception) {
+        if ($exception->getMessage() !== 'The backend returned HTTP 403.') {
+            throw $exception;
+        }
+
+        echo "PASS: admin cannot read registration settings", PHP_EOL;
+    }
+
+    try {
+        $owner->changeRegistrationMode('INVALID');
+        throw new LogicException('Invalid registration mode was accepted.');
+    } catch (InvalidArgumentException $exception) {
+        echo "PASS: invalid registration mode rejected", PHP_EOL;
+    }
+    // Send the current mode back; this leaves the setting unchanged.
+    $updated = $owner->changeRegistrationMode($settings['mode']);
+
+    if (($updated['mode'] ?? null) !== $settings['mode']) {
+        throw new RuntimeException('The registration mode response did not match.');
+    }
+
+    echo "PASS: owner can send registration mode", PHP_EOL;
+
+    try {
+        $admin->changeRegistrationMode($settings['mode']);
+        throw new LogicException('Admin could change registration mode.');
+    } catch (RuntimeException $exception) {
+        if ($exception->getMessage() !== 'The backend returned HTTP 403.') {
+            throw $exception;
+        }
+
+        echo "PASS: admin cannot change registration mode", PHP_EOL;
+    }
+
+    try {
+        $owner->changeInviteCode('bad!');
+        throw new LogicException('Invalid invite code was accepted.');
+    } catch (InvalidArgumentException $exception) {
+        echo "PASS: invalid invite code rejected", PHP_EOL;
+    }
     foreach (array('admin' => $admin, 'owner' => $owner) as $role => $client) {
         $page = $client->listAccounts(null, null, 0, 10);
 
