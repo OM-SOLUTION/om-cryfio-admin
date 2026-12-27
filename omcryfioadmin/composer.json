@@ -6,7 +6,8 @@
     "require": {
         "php": ">=8.2",
         "twig/twig": "^3.32.1",
-        "robthree/twofactorauth": "^3.0"
+        "robthree/twofactorauth": "^3.0",
+        "vlucas/phpdotenv": "^5.8"
     },
     "config": {
         "platform": {

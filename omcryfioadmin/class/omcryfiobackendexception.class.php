@@ -6,30 +6,46 @@
  */
 class OmCryfioBackendException extends RuntimeException
 {
-	/** The address or the key of the user's role is not set. */
-	const NOT_CONFIGURED = 'OmCryfioBackendNotConfigured';
+    /** The address or the key of the user's role is not set. */
+    const NOT_CONFIGURED = 'OmCryfioBackendNotConfigured';
 
-	/** The user has neither role, so no key applies. */
-	const NO_ROLE = 'OmCryfioBackendNoRole';
+    /** The user has neither role, so no key applies. */
+    const NO_ROLE = 'OmCryfioBackendNoRole';
 
-	/** Nothing answered in time. */
-	const UNREACHABLE = 'OmCryfioBackendUnreachable';
+    /** Nothing answered in time. */
+    const UNREACHABLE = 'OmCryfioBackendUnreachable';
 
-	/** The backend answered 403: wrong key, or the key lacks the permission. */
-	const REFUSED = 'OmCryfioBackendRefused';
+    /** The backend answered 403: wrong key, or the key lacks the permission. */
+    const REFUSED = 'OmCryfioBackendRefused';
 
-	/** The reply is not what the backend's contract says. */
-	const UNEXPECTED = 'OmCryfioBackendUnexpected';
+    /** The reply is not what the backend's contract says. */
+    const UNEXPECTED = 'OmCryfioBackendUnexpected';
 
-	/** The key that answered belongs to another role than the user's. */
-	const WRONG_KEY = 'OmCryfioBackendWrongKey';
+    /** The key that answered belongs to another role than the user's. */
+    const WRONG_KEY = 'OmCryfioBackendWrongKey';
 
-	/** @var string One of the constants above */
-	public $reason;
+    const RATE_LIMITED = 'OmCryfioBackendRateLimited';
 
-	public function __construct(string $reason, string $detail = '')
-	{
-		parent::__construct($detail !== '' ? $detail : $reason);
-		$this->reason = $reason;
-	}
+
+    /** @var string One of the constants above */
+    public $reason;
+
+    /** HTTP status, when the backend returned a response. */
+    public ?int $httpStatus;
+
+    /** Retry-After header as returned by the backend, when present. */
+    public ?string $retryAfter;
+
+    public function __construct(
+        string  $reason,
+        string  $detail = '',
+        ?int    $httpStatus = null,
+        ?string $retryAfter = null
+    )
+    {
+        parent::__construct($detail !== '' ? $detail : $reason);
+        $this->reason = $reason;
+        $this->httpStatus = $httpStatus;
+        $this->retryAfter = $retryAfter;
+    }
 }

@@ -17,6 +17,7 @@ OmCryfioBackendUnreachable=The backend did not answer in time.
 OmCryfioBackendRefused=The backend refused the key of your role.
 OmCryfioBackendUnexpected=The backend sent a reply this panel does not understand.
 OmCryfioBackendWrongKey=The key set for your role belongs to another role.
+OmCryfioBackendRateLimited=The backend is receiving too many requests. Please wait before trying again.
 
 # Two-factor authentication
 OmCryfio2faTitle=Two-factor authentication
