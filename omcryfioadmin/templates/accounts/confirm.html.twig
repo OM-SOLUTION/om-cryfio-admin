@@ -1,0 +1,17 @@
+{# Confirms an action on an account, in the colours of Dolibarr's confirmation box. #}
+<form method="post" action="{{ page_url }}">
+	<input type="hidden" name="token" value="{{ token }}">
+	<input type="hidden" name="action" value="{{ confirmation.action }}">
+	<div class="valid">
+		<div class="validtitre">{{ trans(confirmation.title) }}</div>
+		<p>{{ trans(confirmation.question) }}</p>
+		{% if confirmation.ask_reason %}
+			<label for="reason">{{ trans('OmCryfioSuspendReason') }}</label>
+			<input type="text" id="reason" name="reason" class="flat minwidth300 marginleftonly" maxlength="500" autofocus>
+			<br><br>
+		{% endif %}
+		<input type="submit" class="button" value="{{ trans(confirmation.title) }}">
+		<a class="button button-cancel" href="{{ page_url }}">{{ trans('Cancel') }}</a>
+	</div>
+</form>
+<br>
