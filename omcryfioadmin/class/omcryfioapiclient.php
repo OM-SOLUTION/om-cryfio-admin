@@ -160,13 +160,7 @@ class omcryfioapiclient
      */
     public function getAccount(string $accountId): array
     {
-        if (!preg_match(
-            '/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i',
-            $accountId
-        )) {
-            throw new InvalidArgumentException('Invalid account ID.');
-        }
-        $response = $this->get('/accounts/' . rawurlencode($accountId));
+        $response = $this->get($this->accountPath($accountId));
         $data = $response['data'] ?? null;
         if (
             !is_array($data) ||
@@ -176,6 +170,43 @@ class omcryfioapiclient
             $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned invalid account details.');
         }
         return $data;
+    }
+
+    /**
+     * Suspend an account. For one being deleted, the backend only plans the
+     * suspension, for the case where the deletion is cancelled.
+     *
+     * @return array{status: string, deferred: bool, revokedSessions: int}
+     */
+    public function suspendAccount(string $accountId, string $reason): array
+    {
+        return $this->actionResult(
+            $this->request('POST', $this->accountPath($accountId) . '/suspension', array('reason' => $reason))
+        );
+    }
+
+    /**
+     * Lift a suspension, or drop a planned one.
+     *
+     * @return array{status: string, deferredSuspensionCleared: bool}
+     */
+    public function clearSuspension(string $accountId): array
+    {
+        return $this->actionResult(
+            $this->request('DELETE', $this->accountPath($accountId) . '/suspension')
+        );
+    }
+
+    /**
+     * Sign the account out of all its devices.
+     *
+     * @return array{revokedSessions: int}
+     */
+    public function revokeSessions(string $accountId): array
+    {
+        return $this->actionResult(
+            $this->request('DELETE', $this->accountPath($accountId) . '/sessions')
+        );
     }
 
     /**
@@ -264,6 +295,32 @@ class omcryfioapiclient
     public function disableMaintenance(): void
     {
         $this->request('DELETE', '/maintenance');
+    }
+
+    /**
+     * The path of one account. Only a UUID gets into an address.
+     */
+    private function accountPath(string $accountId): string
+    {
+        if (!preg_match(
+            '/\A[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\z/i',
+            $accountId
+        )) {
+            throw new InvalidArgumentException('Invalid account ID.');
+        }
+        return '/accounts/' . rawurlencode($accountId);
+    }
+
+    /**
+     * The data of an action on an account.
+     */
+    private function actionResult(array $response): array
+    {
+        $data = $response['data'] ?? null;
+        if (!is_array($data)) {
+            $this->fail(OmCryfioBackendException::UNEXPECTED, 'The backend returned an invalid action result.');
+        }
+        return $data;
     }
 
     private function get(string $path): array

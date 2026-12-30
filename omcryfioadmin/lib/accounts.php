@@ -13,6 +13,33 @@ const OMCRYFIOADMIN_ACCOUNT_STATUSES = array(
 );
 
 /**
+ * The actions the backend allows on an account in its present state, by name:
+ * the label of the button, the question to confirm and the button's style.
+ */
+function omcryfioadmin_account_actions(array $account): array
+{
+	$status = $account['status'] ?? '';
+	$planned = !empty($account['suspendOnReactivation']);
+	$actions = array();
+
+	if ($status === 'ACTIVE') {
+		$actions['suspend'] = array('OmCryfioSuspend', 'OmCryfioSuspendQuestion', 'delete');
+	} elseif ($status === 'DELETION_PENDING' && !$planned) {
+		// It only takes effect if the owner cancels the deletion.
+		$actions['suspend'] = array('OmCryfioSuspend', 'OmCryfioSuspendLaterQuestion', 'delete');
+	} elseif ($status === 'SUSPENDED') {
+		$actions['reactivate'] = array('OmCryfioReactivate', 'OmCryfioReactivateQuestion', 'default');
+	} elseif ($status === 'DELETION_PENDING') {
+		$actions['reactivate'] = array('OmCryfioCancelSuspension', 'OmCryfioCancelSuspensionQuestion', 'default');
+	}
+	if (!empty($account['activeSessions'])) {
+		$actions['signout'] = array('OmCryfioSignOutAll', 'OmCryfioSignOutAllQuestion', 'default');
+	}
+
+	return $actions;
+}
+
+/**
  * Returns the badge of a status, as HTML.
  */
 function omcryfioadmin_account_status(string $status): string
