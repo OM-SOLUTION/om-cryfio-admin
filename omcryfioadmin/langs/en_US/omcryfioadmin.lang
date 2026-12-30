@@ -2,7 +2,36 @@
 ModuleOmCryfioAdminName=OM-Cryfio Administration
 ModuleOmCryfioAdminDesc=Administration area of the OM-Cryfio platform
 OmCryfioAdminTitle=OM-Cryfio
-OmCryfioHomeText=OM-Cryfio administration. Account management is not available yet.
+OmCryfioHomeText=OM-Cryfio administration.
+
+# Pages that load their center afterwards
+OmCryfioLoading=Loading...
+OmCryfioLoadFailed=This page could not be loaded.
+OmCryfioReload=Try again
+
+# Accounts
+OmCryfioAccounts=Accounts
+OmCryfioAccount=Account
+OmCryfioAccountStatusPENDING_REGISTRATION=Registration not finished
+OmCryfioAccountStatusACTIVE=Active
+OmCryfioAccountStatusSUSPENDED=Suspended
+OmCryfioAccountStatusDELETION_PENDING=Being deleted
+OmCryfioAccountUsername=Username
+OmCryfioAccountQuota=Quota
+OmCryfioAccountUsed=Storage used
+OmCryfioAccountCreated=Created
+OmCryfioAccountEmailVerified=Email verified
+OmCryfioAccountActivated=Activated
+OmCryfioAccountLastLogin=Last sign-in
+OmCryfioAccountDeletionRequested=Deletion requested
+OmCryfioAccountPurgeScheduled=Data removed on
+OmCryfioAccountSuspensionPending=This account will be suspended if its deletion is cancelled.
+OmCryfioAccountNotFound=Account not found.
+OmCryfioSessionDevice=Signed-in devices
+OmCryfioSessionSignedIn=Signed in
+OmCryfioSessionLastActivity=Last activity
+OmCryfioSessionExpires=Expires
+OmCryfioNoSession=Not signed in on any device.
 
 # Connection to the backend
 OmCryfioBackendTitle=Backend

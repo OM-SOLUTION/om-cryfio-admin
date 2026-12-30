@@ -79,6 +79,22 @@ class modOmCryfioAdmin extends DolibarrModules
 			'target' => '',
 			'user' => 0,
 		);
+
+		$this->menu[1] = array(
+			'fk_menu' => 'fk_mainmenu=omcryfioadmin',
+			'type' => 'left',
+			'mainmenu' => 'omcryfioadmin',
+			'leftmenu' => 'omcryfioadmin_accounts',
+			'titre' => 'OmCryfioAccounts',
+			'prefix' => img_picto('', 'user', 'class="pictofixedwidth valignmiddle paddingright"'),
+			'url' => '/omcryfioadmin/accounts/list.php',
+			'langs' => 'omcryfioadmin@omcryfioadmin',
+			'position' => 1001,
+			'enabled' => '$user->hasRight("omcryfioadmin", "admin") || $user->hasRight("omcryfioadmin", "owner")',
+			'perms' => '$user->hasRight("omcryfioadmin", "admin") || $user->hasRight("omcryfioadmin", "owner")',
+			'target' => '',
+			'user' => 0,
+		);
 	}
 
 	/**

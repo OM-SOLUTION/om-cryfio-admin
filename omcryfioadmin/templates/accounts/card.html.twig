@@ -1,0 +1,60 @@
+{# One account. `status` is the badge Dolibarr built; everything else is plain text. #}
+{% if error %}
+	<div class="error">{{ trans(error) }}</div>
+{% else %}
+	{% if suspension_pending %}
+		<div class="warning">{{ trans('OmCryfioAccountSuspensionPending') }}</div>
+	{% endif %}
+
+	<div class="fichecenter">
+		<div class="fichehalfleft">
+			<table class="border centpercent tableforfield">
+				<tr>
+					<td class="titlefield">{{ trans('Status') }}</td>
+					<td>{{ status|raw }}</td>
+				</tr>
+				{% for label, value in details %}
+					<tr>
+						<td>{{ trans(label) }}</td>
+						<td>{{ value }}</td>
+					</tr>
+				{% endfor %}
+			</table>
+		</div>
+		<div class="fichehalfright">
+			<table class="border centpercent tableforfield">
+				{% for label, value in storage %}
+					<tr>
+						<td class="titlefield">{{ trans(label) }}</td>
+						<td>{{ value }}</td>
+					</tr>
+				{% endfor %}
+			</table>
+		</div>
+	</div>
+	<div class="clearboth"></div>
+	<br>
+
+	<div class="div-table-responsive-no-min">
+		<table class="noborder centpercent">
+			<tr class="liste_titre">
+				<th>{{ trans('OmCryfioSessionDevice') }} <span class="badge">{{ sessions|length }}</span></th>
+				<th class="center">{{ trans('OmCryfioSessionSignedIn') }}</th>
+				<th class="center">{{ trans('OmCryfioSessionLastActivity') }}</th>
+				<th class="center">{{ trans('OmCryfioSessionExpires') }}</th>
+			</tr>
+			{% for session in sessions %}
+				<tr class="oddeven">
+					<td>{{ session.device }}</td>
+					<td class="center">{{ session.created }}</td>
+					<td class="center">{{ session.last_activity }}</td>
+					<td class="center">{{ session.expires }}</td>
+				</tr>
+			{% else %}
+				<tr class="oddeven">
+					<td colspan="4"><span class="opacitymedium">{{ trans('OmCryfioNoSession') }}</span></td>
+				</tr>
+			{% endfor %}
+		</table>
+	</div>
+{% endif %}
