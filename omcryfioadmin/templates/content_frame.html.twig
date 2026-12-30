@@ -1,0 +1,8 @@
+{# A page before its center has arrived: content.js puts it where these are.
+   No wrapper, because Dolibarr only styles a page title that sits directly in its page. #}
+{{ title_bar|raw }}
+<div id="omcryfioadmin-loading" class="opacitymedium">{{ trans('OmCryfioLoading') }}</div>
+<template id="omcryfioadmin-load-failed">
+	<div class="error">{{ trans('OmCryfioLoadFailed') }} <a href="">{{ trans('OmCryfioReload') }}</a></div>
+</template>
+<script src="{{ script_url }}"></script>

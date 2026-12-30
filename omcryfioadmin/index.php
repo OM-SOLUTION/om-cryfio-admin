@@ -4,6 +4,9 @@
  * Home page of the module.
  */
 
+require_once __DIR__.'/lib/content.php';
+omcryfioadmin_prepare_content_request();
+
 // Load Dolibarr. The path depends on where the module is installed.
 $res = 0;
 if (!$res && file_exists('../../main.inc.php')) {
@@ -33,6 +36,12 @@ if (omcryfioadmin_role($user) === '') {
 	accessforbidden();
 }
 
+$title = $langs->trans('OmCryfioAdminTitle');
+if (!omcryfioadmin_is_content_request()) {
+	omcryfioadmin_print_frame($title);
+}
+omcryfioadmin_start_content();
+
 // Connection test: the backend says which key it sees for this user's role.
 $connection = array('key_name' => null, 'scopes' => array(), 'error' => '');
 try {
@@ -44,13 +53,11 @@ try {
 	$connection['error'] = $exception->reason;
 }
 
-llxHeader('', $langs->trans('OmCryfioAdminTitle'));
-print load_fiche_titre($langs->trans('OmCryfioAdminTitle'), '', 'generic');
+print load_fiche_titre($title, '', 'generic');
 omcryfioadmin_render('home.html.twig', array(
 	'connection' => $connection,
 	'status' => $connection['error'] === ''
 		? dolGetStatus($langs->trans('OmCryfioBackendConnected'), '', '', 'status4', 5)
 		: dolGetStatus($langs->trans('OmCryfioBackendNotConnected'), '', '', 'status8', 5),
 ));
-llxFooter();
 $db->close();
