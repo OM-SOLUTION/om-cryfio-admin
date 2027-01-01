@@ -9,6 +9,20 @@ OmCryfioLoading=Loading...
 OmCryfioLoadFailed=This page could not be loaded.
 OmCryfioReload=Try again
 
+# Platform settings
+OmCryfioPlatformSettings=Platform settings
+OmCryfioMaintenance=Maintenance
+OmCryfioMaintenanceHelp=While maintenance is on, the OM-Cryfio application is unavailable. This administration panel keeps working.
+OmCryfioMaintenanceOn=On
+OmCryfioMaintenanceOff=Off
+OmCryfioMaintenanceMessage=Message shown to users
+OmCryfioMaintenanceTurnOn=Turn on maintenance
+OmCryfioMaintenanceTurnOnQuestion=The application becomes unavailable to everyone until maintenance is turned off. Leave the message empty to use the default one.
+OmCryfioMaintenanceTurnOff=Turn off maintenance
+OmCryfioMaintenanceTurnOffQuestion=The application becomes available again.
+OmCryfioMaintenanceTurnedOn=Maintenance is on.
+OmCryfioMaintenanceTurnedOff=Maintenance is off.
+
 # Accounts
 OmCryfioAccounts=Accounts
 OmCryfioAccount=Account
