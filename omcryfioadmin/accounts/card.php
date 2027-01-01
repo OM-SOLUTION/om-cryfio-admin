@@ -163,7 +163,8 @@ $actions = $account === null ? array() : omcryfioadmin_account_actions($account)
 $confirmation = null;
 if (isset($actions[$action])) {
 	list($label, $question) = $actions[$action];
-	$confirmation = array('action' => 'confirm_'.$action, 'title' => $label, 'question' => $question, 'ask_reason' => $action === 'suspend');
+	$field = $action === 'suspend' ? array('name' => 'reason', 'label' => 'OmCryfioSuspendReason') : null;
+	$confirmation = array('action' => 'confirm_'.$action, 'title' => $label, 'question' => $question, 'field' => $field);
 }
 
 $backLink = '<a href="'.dol_buildpath('/omcryfioadmin/accounts/list.php', 1).'">'.$langs->trans('BackToList').'</a>';

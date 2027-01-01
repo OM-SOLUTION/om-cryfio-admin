@@ -1,13 +1,14 @@
-{# Confirms an action on an account, in the colours of Dolibarr's confirmation box. #}
+{# Confirms an action, in the colours of Dolibarr's confirmation box. `confirmation.field`
+   is the one text to type first, or null. #}
 <form method="post" action="{{ page_url }}">
 	<input type="hidden" name="token" value="{{ token }}">
 	<input type="hidden" name="action" value="{{ confirmation.action }}">
 	<div class="valid">
 		<div class="validtitre">{{ trans(confirmation.title) }}</div>
 		<p>{{ trans(confirmation.question) }}</p>
-		{% if confirmation.ask_reason %}
-			<label for="reason">{{ trans('OmCryfioSuspendReason') }}</label>
-			<input type="text" id="reason" name="reason" class="flat minwidth300 marginleftonly" maxlength="500" autofocus>
+		{% if confirmation.field %}
+			<label for="{{ confirmation.field.name }}">{{ trans(confirmation.field.label) }}</label>
+			<input type="text" id="{{ confirmation.field.name }}" name="{{ confirmation.field.name }}" class="flat minwidth300 marginleftonly" maxlength="500" autofocus>
 			<br><br>
 		{% endif %}
 		<input type="submit" class="button" value="{{ trans(confirmation.title) }}">
