@@ -1,0 +1,25 @@
+{# Who can create an account. `mode` is the badge Dolibarr built; `code` is empty
+   unless the mode uses it. #}
+<div class="div-table-responsive-no-min">
+	<table class="noborder centpercent">
+		<tr class="liste_titre">
+			<th colspan="2">{{ trans('OmCryfioRegistration') }}</th>
+		</tr>
+		<tr class="oddeven">
+			<td class="titlefield">{{ trans('Status') }}</td>
+			<td>{{ mode|raw }}</td>
+		</tr>
+		{% if code %}
+			<tr class="oddeven">
+				<td>{{ trans('OmCryfioInviteCode') }}</td>
+				<td>{{ code }}</td>
+			</tr>
+		{% endif %}
+		<tr class="oddeven">
+			<td>{{ trans('OmCryfioRegistrationUpdated') }}</td>
+			<td>{{ updated }}</td>
+		</tr>
+	</table>
+</div>
+<span class="opacitymedium">{{ trans('OmCryfioRegistrationHelp') }}</span>
+{% include 'tabs_action.html.twig' %}
