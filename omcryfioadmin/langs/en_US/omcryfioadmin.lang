@@ -22,6 +22,24 @@ OmCryfioMaintenanceTurnOff=Turn off maintenance
 OmCryfioMaintenanceTurnOffQuestion=The application becomes available again.
 OmCryfioMaintenanceTurnedOn=Maintenance is on.
 OmCryfioMaintenanceTurnedOff=Maintenance is off.
+OmCryfioRegistration=Registration
+OmCryfioRegistrationHelp=Decides who can create an account. People who already have one are not affected.
+OmCryfioRegistrationModeOPEN=Open
+OmCryfioRegistrationModeINVITE_ONLY=Invite only
+OmCryfioRegistrationModeCLOSED=Closed
+OmCryfioRegistrationUpdated=Last change
+OmCryfioRegistrationOpen=Open registration
+OmCryfioRegistrationOpenQuestion=Anyone can create an account, without an invite code.
+OmCryfioRegistrationInvite=Make it invite only
+OmCryfioRegistrationInviteNewCodeQuestion=Only people with the invite code can create an account. A code is generated and shown on this page.
+OmCryfioRegistrationInviteSameCodeQuestion=Only people with the invite code can create an account. The previous code works again; generate a new one if it should not.
+OmCryfioRegistrationClose=Close registration
+OmCryfioRegistrationCloseQuestion=Nobody can create an account until registration is opened again.
+OmCryfioRegistrationChanged=Registration settings changed.
+OmCryfioInviteCode=Invite code
+OmCryfioInviteCodeGenerate=Generate a new code
+OmCryfioInviteCodeGenerateQuestion=The present code stops working immediately, and the new one is shown on this page.
+OmCryfioInviteCodeGenerated=A new invite code was generated.
 
 # Accounts
 OmCryfioAccounts=Accounts

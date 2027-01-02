@@ -1,9 +1,9 @@
 <?php
 
 /**
- * Settings of the whole platform, for Owners: for now the maintenance mode, which
- * closes the application while the platform is worked on. The backend keeps the
- * state and records who changed it.
+ * Settings of the whole platform, for Owners: the maintenance mode, which closes the
+ * application while the platform is worked on, and who can create an account. The
+ * backend keeps both and records who changed them.
  */
 
 // Refuse forms without Dolibarr's token. Must be set before Dolibarr is loaded.
@@ -29,6 +29,8 @@ if (!$res) {
 
 require_once __DIR__.'/lib/roles.php';
 require_once __DIR__.'/lib/view.php';
+require_once __DIR__.'/lib/accounts.php'; // For omcryfioadmin_date().
+require_once __DIR__.'/lib/platform.php';
 require_once __DIR__.'/class/omcryfioapiclient.php';
 
 $langs->loadLangs(array('omcryfioadmin@omcryfioadmin'));
@@ -50,19 +52,28 @@ $pageUrl = dol_buildpath('/omcryfioadmin/platform.php', 1);
 
 // Only a posted form runs an action: a link only asks for the confirmation.
 // Dolibarr empties a post whose token is wrong, so nothing runs then.
-$confirmed = array('confirm_maintenance_on', 'confirm_maintenance_off');
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($action, $confirmed, true)) {
+$confirmed = str_starts_with($action, 'confirm_') ? substr($action, strlen('confirm_')) : '';
+$known = array_merge(array('maintenance_on', 'maintenance_off', 'registration_code'), array_keys(OMCRYFIOADMIN_REGISTRATION_ACTIONS));
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($confirmed, $known, true)) {
 	try {
 		$client = new omcryfioapiclient('owner', $user->login);
-		if ($action === 'confirm_maintenance_on') {
+		if ($confirmed === 'maintenance_on') {
 			// 'nohtml' drops HTML tags and keeps the rest of a sentence, quotes included.
 			$text = trim(GETPOST('message', 'nohtml'));
 			$client->enableMaintenance($text === '' ? null : $text);
-			setEventMessages($langs->trans('OmCryfioMaintenanceTurnedOn'), null, 'mesgs');
-		} else {
+			$message = 'OmCryfioMaintenanceTurnedOn';
+		} elseif ($confirmed === 'maintenance_off') {
 			$client->disableMaintenance();
-			setEventMessages($langs->trans('OmCryfioMaintenanceTurnedOff'), null, 'mesgs');
+			$message = 'OmCryfioMaintenanceTurnedOff';
+		} elseif ($confirmed === 'registration_code') {
+			// Without a code to set, the backend generates a random one.
+			$client->changeInviteCode();
+			$message = 'OmCryfioInviteCodeGenerated';
+		} else {
+			$client->changeRegistrationMode(OMCRYFIOADMIN_REGISTRATION_ACTIONS[$confirmed]);
+			$message = 'OmCryfioRegistrationChanged';
 		}
+		setEventMessages($langs->trans($message), null, 'mesgs');
 	} catch (OmCryfioBackendException $exception) {
 		setEventMessages($langs->trans($exception->reason), null, 'errors');
 	}
@@ -82,28 +93,32 @@ if (!omcryfioadmin_is_content_request()) {
 }
 omcryfioadmin_start_content();
 
-$maintenance = null;
+$maintenance = array();
+$registration = array();
+$actions = array();
 $error = '';
 try {
 	$client = new omcryfioapiclient('owner', $user->login);
-	$maintenance = $client->getMaintenance();
+	$state = $client->getMaintenance();
+	$settings = $client->getRegistrationSettings();
+
+	$maintenance = array(
+		'status' => dolGetStatus($langs->trans($state['enabled'] ? 'OmCryfioMaintenanceOn' : 'OmCryfioMaintenanceOff'), '', '', $state['enabled'] ? 'status8' : 'status4', 5),
+		'message' => $state['enabled'] ? (string) ($state['message'] ?? '') : '',
+		'actions' => omcryfioadmin_maintenance_actions($state),
+	);
+	$registration = array(
+		'mode' => omcryfioadmin_registration_mode($settings['mode']),
+		'code' => $settings['mode'] === 'INVITE_ONLY' ? (string) ($settings['inviteCode'] ?? '') : '',
+		'updated' => omcryfioadmin_date($settings['updatedAt'] ?? null),
+		'actions' => omcryfioadmin_registration_actions($settings),
+	);
+	$actions = $maintenance['actions'] + $registration['actions'];
 } catch (OmCryfioBackendException $exception) {
 	$error = $exception->reason;
 }
 
-// The one action that fits the present state: label, question to confirm, button style.
-$actions = array();
-$status = '';
-$message = '';
-if ($maintenance !== null && $maintenance['enabled']) {
-	$actions['maintenance_off'] = array('OmCryfioMaintenanceTurnOff', 'OmCryfioMaintenanceTurnOffQuestion', 'default');
-	$status = dolGetStatus($langs->trans('OmCryfioMaintenanceOn'), '', '', 'status8', 5);
-	$message = (string) ($maintenance['message'] ?? '');
-} elseif ($maintenance !== null) {
-	$actions['maintenance_on'] = array('OmCryfioMaintenanceTurnOn', 'OmCryfioMaintenanceTurnOnQuestion', 'delete');
-	$status = dolGetStatus($langs->trans('OmCryfioMaintenanceOff'), '', '', 'status4', 5);
-}
-
+// A link asking for something the present state does not allow just shows the page.
 $confirmation = null;
 if (isset($actions[$action])) {
 	list($label, $question) = $actions[$action];
@@ -112,19 +127,16 @@ if (isset($actions[$action])) {
 }
 
 // Hidden while a confirmation is open: it has its own button and Cancel.
-$buttons = array();
-if ($confirmation === null) {
-	foreach ($actions as $name => [$label, , $style]) {
-		$buttons[] = dolGetButtonAction('', $langs->trans($label), $style, $pageUrl.'?action='.$name.'&token='.newToken());
-	}
+if ($error === '') {
+	$maintenance['buttons'] = $confirmation === null ? omcryfioadmin_platform_buttons($maintenance['actions'], $pageUrl) : array();
+	$registration['buttons'] = $confirmation === null ? omcryfioadmin_platform_buttons($registration['actions'], $pageUrl) : array();
 }
 
 print load_fiche_titre($title, '', 'title_setup');
 omcryfioadmin_render('platform.html.twig', array(
 	'error' => $error,
-	'status' => $status,
-	'message' => $message,
-	'buttons' => $buttons,
+	'maintenance' => $maintenance,
+	'registration' => $registration,
 	'confirmation' => $confirmation,
 	'page_url' => $pageUrl,
 	'token' => newToken(),

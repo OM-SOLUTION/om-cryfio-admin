@@ -1,4 +1,4 @@
-{# Settings of the platform. `status` is the badge Dolibarr built; the message is plain text. #}
+{# Settings of the platform: an action to confirm, then one section per setting. #}
 {% if error %}
 	<div class="error">{{ trans(error) }}</div>
 {% else %}
@@ -6,23 +6,6 @@
 		{% include 'confirm.html.twig' %}
 	{% endif %}
 
-	<div class="div-table-responsive-no-min">
-		<table class="noborder centpercent">
-			<tr class="liste_titre">
-				<th colspan="2">{{ trans('OmCryfioMaintenance') }}</th>
-			</tr>
-			<tr class="oddeven">
-				<td class="titlefield">{{ trans('Status') }}</td>
-				<td>{{ status|raw }}</td>
-			</tr>
-			{% if message %}
-				<tr class="oddeven">
-					<td>{{ trans('OmCryfioMaintenanceMessage') }}</td>
-					<td>{{ message }}</td>
-				</tr>
-			{% endif %}
-		</table>
-	</div>
-	<span class="opacitymedium">{{ trans('OmCryfioMaintenanceHelp') }}</span>
-	{% include 'tabs_action.html.twig' %}
+	{% include 'platform/maintenance.html.twig' with maintenance only %}
+	{% include 'platform/registration.html.twig' with registration only %}
 {% endif %}
